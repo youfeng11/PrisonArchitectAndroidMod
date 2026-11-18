@@ -52,7 +52,7 @@ SDK 同时需要供 Android 子工程发现，使用 `ANDROID_HOME` 或根目录
 
 所有构建固定输出到 `build/PrisonArchitect.apk`。构建器在临时目录完成修改、对齐、签名和检查，成功后原子替换产物。失败工具日志保存在 `build/diagnostics/tool-failures/`。
 
-项目版本统一定义在根目录 `gradle.properties` 的 `version`。构建时在原 APK 的版本名后追加该项目版本，目前为 `2.0.9-0.1.0`；版本代码保持 49。
+项目版本统一定义在根目录 `gradle.properties` 的 `version`。构建时在原 APK 的版本名后追加该项目版本，目前为 `2.0.9-0.1.1`；版本代码保持 49。
 
 新包名使用独立的存档和模组目录。内置 OBB 首次启动时写入 `Android/obb/com.paradoxplaza.prisonarchitect.mod/main.49.com.paradoxplaza.prisonarchitect.mod.obb`；构建输入仍使用原 APK 和原 OBB 文件名。
 
