@@ -40,6 +40,13 @@ internal fun NativeModsRoute(model: NativeModsModel, pickMod: () -> Unit, openGa
     }
 
     NativeModsTheme {
+        model.operationError?.let { failure ->
+            ModErrorDialog(
+                message = stringResource(failure.notice.resource, *failure.notice.args),
+                details = failure.details,
+                onClose = model::dismissError,
+            )
+        }
         if (externalArchive != null && canConfirmImport) {
             ModConfirmationDialog(
                 title = R.string.mods_import,

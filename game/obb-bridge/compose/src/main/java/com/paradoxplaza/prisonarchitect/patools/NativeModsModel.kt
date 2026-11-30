@@ -26,6 +26,7 @@ internal class NativeModsModel(private val context: Context) : ViewModel() {
     class Notice(@StringRes val resource: Int, vararg arguments: String) {
         val args = arguments
     }
+    class OperationError(val notice: Notice, val details: String)
 
     private val store = NativeModStore(context.filesDir.toPath())
     private var hasResumed = false
@@ -44,6 +45,8 @@ internal class NativeModsModel(private val context: Context) : ViewModel() {
     var loaded by mutableStateOf(false)
         private set
     var message by mutableStateOf<Notice?>(null)
+        private set
+    var operationError by mutableStateOf<OperationError?>(null)
         private set
     var needsRestart by mutableStateOf(false)
         private set
@@ -160,7 +163,16 @@ internal class NativeModsModel(private val context: Context) : ViewModel() {
     }
 
     fun error(@StringRes resource: Int, vararg arguments: String) {
-        message = Notice(resource, *arguments)
+        operationError = OperationError(Notice(resource, *arguments), "")
+    }
+
+    fun dismissError() {
+        operationError = null
+    }
+
+    private fun reportFailure(failure: Throwable, @StringRes resource: Int, vararg arguments: String) {
+        Log.e("PAToolsMods", "Mod operation failed", failure)
+        operationError = OperationError(Notice(resource, *arguments), failure.stackTraceToString())
     }
 
     fun dismissMessage(notice: Notice) {
@@ -174,8 +186,8 @@ internal class NativeModsModel(private val context: Context) : ViewModel() {
                 stream.use { if (name == null) store.install(it) else store.update(it, name) }
             }
             thumbnailRevision++
-        } catch (_: FileNotFoundException) {
-            error(R.string.mods_import_unreadable)
+        } catch (failure: FileNotFoundException) {
+            reportFailure(failure, R.string.mods_import_unreadable)
         } catch (duplicate: NativeModStore.DuplicateModException) {
             replacement = Replacement(duplicate.name, uri)
         }
@@ -220,15 +232,19 @@ internal class NativeModsModel(private val context: Context) : ViewModel() {
                     NativeModStore.ModError.ENCRYPTED_ARCHIVE -> R.string.mods_error_encrypted_archive
                     NativeModStore.ModError.UNSUPPORTED_FORMAT -> R.string.mods_error_archive_format
                     NativeModStore.ModError.UNSUPPORTED_ENTRY -> R.string.mods_error_archive_entry
+                    NativeModStore.ModError.ARCHIVE_UNAVAILABLE -> R.string.mods_error_archive_unavailable
                     NativeModStore.ModError.DUPLICATE -> R.string.mods_error_duplicate
                 }
-                error(resource, *failure.arguments)
+                reportFailure(failure, resource, *failure.arguments)
             } catch (failure: IOException) {
-                Log.w("PAToolsMods", "Could not read or change local mods", failure)
-                error(R.string.mods_io_error)
+                reportFailure(failure, R.string.mods_io_error)
             } catch (failure: SecurityException) {
-                Log.w("PAToolsMods", "Mod operation permission denied", failure)
-                error(R.string.mods_access_error)
+                reportFailure(failure, R.string.mods_access_error)
+            } catch (failure: RuntimeException) {
+                // Document providers and lazy file streams can report failures
+                // outside IOException. Keep the operation on the error path
+                // instead of letting a coroutine terminate the activity.
+                reportFailure(failure, R.string.mods_io_error)
             } finally {
                 busy = false
             }

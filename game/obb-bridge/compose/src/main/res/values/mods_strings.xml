@@ -39,6 +39,8 @@
     <string name="mods_import_unreadable">Could not read the selected mod archive.</string>
     <string name="mods_saved">Mods saved. Restart the game to apply changes.</string>
     <string name="mods_io_error">Could not process mods. Check the selected file and available storage.</string>
+    <string name="mods_error_title">Mod operation failed</string>
+    <string name="mods_copy_error">Copy details</string>
     <string name="mods_access_error">Could not access the selected file or game process.</string>
     <string name="mods_error_name_mismatch">The archive contains a different mod than %1$s.</string>
     <string name="mods_error_ambiguous_name">More than one installed mod has this name. The update target is ambiguous.</string>
@@ -57,5 +59,6 @@
     <string name="mods_error_encrypted_archive">This mod archive is password protected.</string>
     <string name="mods_error_archive_format">Unsupported mod archive. Use ZIP, RAR, 7z, TAR, TAR.GZ, TAR.BZ2 or TAR.XZ.</string>
     <string name="mods_error_archive_entry">Mod archives may contain only regular files and folders.</string>
+    <string name="mods_error_archive_unavailable">The archive reader could not load on this device. Try importing the mod as a ZIP file.</string>
     <string name="mods_error_duplicate">A mod with that name is already installed.</string>
 </resources>

@@ -516,6 +516,7 @@ final class NativeModStore {
         ENCRYPTED_ARCHIVE,
         UNSUPPORTED_FORMAT,
         UNSUPPORTED_ENTRY,
+        ARCHIVE_UNAVAILABLE,
         DUPLICATE,
     }
 

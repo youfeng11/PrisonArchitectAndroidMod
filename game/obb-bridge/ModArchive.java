@@ -3,6 +3,7 @@ package com.paradoxplaza.prisonarchitect.patools;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -28,6 +29,7 @@ final class ModArchive {
 
     private final Path file;
     private final boolean zip;
+    private Charset zipCharset;
 
     ModArchive(Path file) throws IOException {
         this.file = file;
@@ -43,20 +45,67 @@ final class ModArchive {
 
     void visit(Visitor visitor) throws IOException {
         if (zip) visitZip(visitor);
-        else visitNative(visitor);
+        else {
+            try {
+                visitNative(visitor);
+            } catch (LinkageError failure) {
+                throw invalid(ARCHIVE_UNAVAILABLE, failure);
+            }
+        }
     }
 
     private void visitZip(Visitor visitor) throws IOException {
-        try (ZipFile archive = new ZipFile(file.toFile())) {
+        try (ZipFile archive = openZip()) {
             Enumeration<? extends ZipEntry> entries = archive.entries();
             while (entries.hasMoreElements()) {
                 ZipEntry entry = entries.nextElement();
                 visitor.entry(entry.getName(), entry.isDirectory(), entry.getSize(), entry.getCrc(),
                         () -> archive.getInputStream(entry));
             }
-        } catch (ZipException failure) {
-            throw new NativeModStore.InvalidModException(CORRUPT_ENTRY);
+        } catch (ZipException | IllegalArgumentException failure) {
+            // Android decodes entry names during enumeration and can throw an
+            // IllegalArgumentException instead of a ZipException for bad UTF-8.
+            throw invalid(CORRUPT_ENTRY, failure);
         }
+    }
+
+    private ZipFile openZip() throws IOException {
+        if (zipCharset != null) return new ZipFile(file.toFile(), zipCharset);
+        try {
+            return checkedZip(StandardCharsets.UTF_8);
+        } catch (ZipException | IllegalArgumentException utf8Failure) {
+            // Older Chinese ZIP tools use GBK without the UTF-8 flag. Validate
+            // every name before invoking the visitor so a retry never writes
+            // part of an archive twice. An explicit UTF-8 flag still takes
+            // precedence over the fallback in ZipFile.
+            try {
+                return checkedZip(Charset.forName("GB18030"));
+            } catch (ZipException | IllegalArgumentException failure) {
+                failure.addSuppressed(utf8Failure);
+                throw invalid(CORRUPT_ENTRY, failure);
+            }
+        }
+    }
+
+    private ZipFile checkedZip(Charset charset) throws IOException {
+        ZipFile archive = new ZipFile(file.toFile(), charset);
+        boolean valid = false;
+        try {
+            Enumeration<? extends ZipEntry> entries = archive.entries();
+            while (entries.hasMoreElements()) entries.nextElement();
+            zipCharset = charset;
+            valid = true;
+            return archive;
+        } finally {
+            if (!valid) archive.close();
+        }
+    }
+
+    private static NativeModStore.InvalidModException invalid(
+            NativeModStore.ModError reason, Throwable cause) {
+        NativeModStore.InvalidModException failure = new NativeModStore.InvalidModException(reason);
+        failure.initCause(cause);
+        return failure;
     }
 
     private void visitNative(Visitor visitor) throws IOException {

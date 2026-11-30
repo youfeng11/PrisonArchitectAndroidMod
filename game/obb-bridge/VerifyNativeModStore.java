@@ -5,6 +5,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -183,6 +184,56 @@ final class VerifyNativeModStore {
         } catch (NativeModStore.InvalidModException expected) {
             require(store.list().size() == 1);
         }
+        String[] legacyPaths = {"本地模组/manifest.txt", "本地模组/data/scripts/警卫.lua"};
+        String[] legacyContents = {"Name \"Legacy ZIP\"\n", "-- test"};
+        for (Charset charset : Arrays.asList(Charset.forName("GBK"), StandardCharsets.UTF_8)) {
+            String legacyZip = store.install(archive(legacyPaths, legacyContents, charset));
+            require(legacyZip.equals("Legacy ZIP"));
+            NativeModStore.InstalledMod legacyInstalled = store.list().stream()
+                    .filter(mod -> mod.name.equals(legacyZip)).findFirst().get();
+            require(read(legacyInstalled.directory.resolve("data/scripts/警卫.lua")).equals("-- test"));
+            store.remove(legacyInstalled);
+        }
+
+        // A falsely declared UTF-8 name must fail cleanly, even with the
+        // legacy-name fallback. Set the flag in both local and central headers.
+        byte[] invalidUtf8 = archive(legacyPaths, legacyContents, Charset.forName("GBK")).readAllBytes();
+        for (int i = 0; i + 9 < invalidUtf8.length; ++i) {
+            if (invalidUtf8[i] != 'P' || invalidUtf8[i + 1] != 'K') continue;
+            if (invalidUtf8[i + 2] == 3 && invalidUtf8[i + 3] == 4) invalidUtf8[i + 7] |= 8;
+            if (invalidUtf8[i + 2] == 1 && invalidUtf8[i + 3] == 2) invalidUtf8[i + 9] |= 8;
+        }
+        expectInvalid(store, invalidUtf8, NativeModStore.ModError.CORRUPT_ENTRY);
+        expectInvalid(store, new byte[] {'P', 'K', 3, 4}, NativeModStore.ModError.CORRUPT_ENTRY);
+        expectInvalid(store, archive(new String[] {"readme.txt"}, new String[] {"not a mod"}).readAllBytes(),
+                NativeModStore.ModError.MISSING_MANIFEST);
+        expectInvalid(store, archive(new String[] {"manifest.txt"}, new String[] {"Name \"\"\n"}).readAllBytes(),
+                NativeModStore.ModError.INVALID_NAME);
+        ByteArrayOutputStream nonUtf8Manifest = new ByteArrayOutputStream();
+        try (ZipOutputStream output = new ZipOutputStream(nonUtf8Manifest)) {
+            output.putNextEntry(new ZipEntry("manifest.txt"));
+            output.write("Name \"本地模组\"\n".getBytes(Charset.forName("GBK")));
+            output.closeEntry();
+        }
+        expectInvalid(store, nonUtf8Manifest.toByteArray(), NativeModStore.ModError.TEXT_ENCODING);
+        IOException providerFailure = new IOException("Document provider disconnected");
+        try {
+            store.install(new InputStream() {
+                @Override public int read() throws IOException { throw providerFailure; }
+            });
+            throw new AssertionError("Failed document read was accepted");
+        } catch (IOException expected) {
+            require(expected == providerFailure);
+        }
+        // The host JVM has no Android native loader. Both the initial failure
+        // and the subsequent failed class initialization must become errors.
+        for (int i = 0; i < 2; ++i) {
+            expectInvalid(store, new byte[] {'R', 'a', 'r', '!'}, NativeModStore.ModError.ARCHIVE_UNAVAILABLE);
+        }
+        require(store.list().size() == 1);
+        try (java.util.stream.Stream<Path> entries = Files.list(files)) {
+            require(entries.noneMatch(path -> path.getFileName().toString().startsWith(".patools-mod-")));
+        }
         for (String archive : Arrays.copyOfRange(arguments, 1, arguments.length)) {
             try (InputStream file = Files.newInputStream(Paths.get(archive))) {
                 System.out.println("Installed " + store.install(file));
@@ -202,7 +253,9 @@ final class VerifyNativeModStore {
                 require(text.contains("ArmedGuard") && text.contains("Guard"));
             }
         }
-        System.out.println("ZIP roots, selection migration, load order, update recovery, removal and traversal rejection verified.");
+        System.out.println("ZIP roots, UTF-8/GBK names, corrupt archives, invalid manifests, failed reads, "
+                + "unavailable native reader, staging cleanup, "
+                + "selection migration, load order, update recovery, removal and traversal rejection verified.");
     }
 
     private static String read(Path path) throws IOException {
@@ -227,8 +280,12 @@ final class VerifyNativeModStore {
     }
 
     private static ByteArrayInputStream archive(String[] names, String[] contents) throws IOException {
+        return archive(names, contents, StandardCharsets.UTF_8);
+    }
+
+    private static ByteArrayInputStream archive(String[] names, String[] contents, Charset charset) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (ZipOutputStream archive = new ZipOutputStream(bytes)) {
+        try (ZipOutputStream archive = new ZipOutputStream(bytes, charset)) {
             for (int i = 0; i < names.length; ++i) {
                 archive.putNextEntry(new ZipEntry(names[i]));
                 archive.write(contents[i].getBytes(StandardCharsets.UTF_8));
@@ -236,6 +293,16 @@ final class VerifyNativeModStore {
             }
         }
         return new ByteArrayInputStream(bytes.toByteArray());
+    }
+
+    private static void expectInvalid(NativeModStore store, byte[] contents, NativeModStore.ModError reason)
+            throws IOException {
+        try {
+            store.install(new ByteArrayInputStream(contents));
+            throw new AssertionError("Invalid archive was installed");
+        } catch (NativeModStore.InvalidModException expected) {
+            require(expected.reason == reason);
+        }
     }
 
     private static int count(String text, String token) {
