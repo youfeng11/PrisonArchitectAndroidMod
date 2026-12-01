@@ -41,6 +41,9 @@
     <string name="mods_io_error">无法处理模组。请检查所选文件和可用空间。</string>
     <string name="mods_error_title">模组操作失败</string>
     <string name="mods_copy_error">复制详情</string>
+    <string name="mods_error_previous_native_crash">模组管理页上次在原生代码中崩溃。请复制下方详情反馈。</string>
+    <string name="mods_error_previous_memory">模组管理页上次内存不足，或因内存压力被系统结束。下方详情包含最后记录的导入阶段。</string>
+    <string name="mods_error_previous_exit">模组管理页上次异常退出。下方详情包含系统退出原因及已记录的崩溃信息。</string>
     <string name="mods_access_error">无法访问所选文件或游戏进程。</string>
     <string name="mods_error_name_mismatch">所选压缩包的模组名称与 %1$s 不一致。</string>
     <string name="mods_error_ambiguous_name">有多个同名模组，无法确定更新目标。</string>

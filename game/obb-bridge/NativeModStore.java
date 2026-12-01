@@ -22,6 +22,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
+import java.util.function.Consumer;
 import java.util.zip.CRC32;
 
 final class NativeModStore {
@@ -41,9 +42,15 @@ final class NativeModStore {
     private final Path mods;
     private final Path selection;
     private final Path backups;
+    private final Consumer<String> progress;
 
     NativeModStore(Path files) {
+        this(files, stage -> {});
+    }
+
+    NativeModStore(Path files, Consumer<String> progress) {
         this.files = files;
+        this.progress = progress;
         mods = files.resolve("mods");
         selection = files.resolve("patools-active-mods.txt");
         backups = files.resolve("patools-mod-backups");
@@ -112,6 +119,7 @@ final class NativeModStore {
     }
 
     private String install(InputStream input, String installedName) throws IOException {
+        progress.accept("COPY_ARCHIVE");
         Path staging = Files.createTempDirectory(files, ".patools-mod-");
         try {
             Path download = staging.resolve("mod.archive");
@@ -119,12 +127,14 @@ final class NativeModStore {
             try (OutputStream output = Files.newOutputStream(download)) {
                 copy(input, output, MAX_ARCHIVE, null);
             }
-            extract(download, content);
+            extract(download, content, progress);
+            progress.accept("REPAIR_MATERIALS");
             try {
                 repairModMaterials(content);
             } catch (IOException | RuntimeException failure) {
                 // A definition this repair cannot prove safe stays untouched.
             }
+            progress.accept("READ_MANIFEST");
             Path manifest = content.resolve(MANIFEST);
             String text = readSmallText(manifest, 64 * 1024);
             // Keep the UTF-8 signature out of the native parser's first token.
@@ -136,6 +146,7 @@ final class NativeModStore {
             if (installedName != null && !installedName.equals(name)) {
                 throw new InvalidModException(ModError.NAME_MISMATCH, installedName);
             }
+            progress.accept("CHECK_INSTALLED");
             InstalledMod installed = null;
             for (InstalledMod mod : list()) {
                 if (!mod.name.equals(name)) continue;
@@ -145,9 +156,11 @@ final class NativeModStore {
             if (installedName == null && installed != null) throw new DuplicateModException(name);
             if (installedName != null) {
                 if (installed == null) throw new InvalidModException(ModError.MISSING_UPDATE, installedName);
+                progress.accept("COMMIT_MOD");
                 replaceContent(installed.directory, content);
                 return name;
             }
+            progress.accept("COMMIT_MOD");
             Files.createDirectories(mods);
             Path destination = mods.resolve("patools_" + id(name));
             Set<String> enabled = enabledNames();
@@ -281,10 +294,12 @@ final class NativeModStore {
         discard(trash);
     }
 
-    private static void extract(Path archive, Path target) throws IOException {
+    private static void extract(Path archive, Path target, Consumer<String> progress) throws IOException {
+        progress.accept("SCAN_ARCHIVE");
         ModArchive source = new ModArchive(archive);
         String root = findRoot(source);
         Set<Path> written = new HashSet<>();
+        progress.accept("EXTRACT_FILES");
         source.visit(new ModArchive.Visitor() {
             private long remaining = MAX_EXPANDED;
 

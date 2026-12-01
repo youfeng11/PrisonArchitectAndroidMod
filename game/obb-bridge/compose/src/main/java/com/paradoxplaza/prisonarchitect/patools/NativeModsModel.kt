@@ -27,8 +27,11 @@ internal class NativeModsModel(private val context: Context) : ViewModel() {
         val args = arguments
     }
     class OperationError(val notice: Notice, val details: String)
+    private data class ImportRequest(val uri: Uri, val name: String?)
 
-    private val store = NativeModStore(context.filesDir.toPath())
+    private val diagnostics = ModImportDiagnostics(context)
+    private val store = NativeModStore(context.filesDir.toPath(), diagnostics::stage)
+    private var pendingImport: ImportRequest? = null
     private var hasResumed = false
     var mods by mutableStateOf<List<NativeModStore.InstalledMod>>(emptyList())
         private set
@@ -68,6 +71,10 @@ internal class NativeModsModel(private val context: Context) : ViewModel() {
     private fun reload(showConfirmation: Boolean) = runTask {
         refreshing = loaded
         try {
+            if (!loaded) {
+                val previous = withContext(Dispatchers.IO) { diagnostics.previousFailure() }
+                if (previous != null) operationError = OperationError(Notice(previous.reason), previous.details)
+            }
             mods = withContext(Dispatchers.IO) { store.listByPriority() }
             loaded = true
             thumbnailRevision++
@@ -172,24 +179,37 @@ internal class NativeModsModel(private val context: Context) : ViewModel() {
 
     private fun reportFailure(failure: Throwable, @StringRes resource: Int, vararg arguments: String) {
         Log.e("PAToolsMods", "Mod operation failed", failure)
-        operationError = OperationError(Notice(resource, *arguments), failure.stackTraceToString())
+        operationError = OperationError(Notice(resource, *arguments), diagnostics.describe(failure))
+        diagnostics.complete()
     }
 
     fun dismissMessage(notice: Notice) {
         if (message === notice) message = null
     }
 
-    private fun importArchive(uri: Uri, name: String? = null) = runTask {
-        try {
-            changeAndReload {
-                val stream = context.contentResolver.openInputStream(uri) ?: throw FileNotFoundException()
-                stream.use { if (name == null) store.install(it) else store.update(it, name) }
+    private fun importArchive(uri: Uri, name: String? = null) {
+        if (busy) {
+            // A picker result can arrive while a recreated activity is loading
+            // its initial list. Preserve the result until that load finishes.
+            pendingImport = ImportRequest(uri, name)
+            return
+        }
+        runTask {
+            diagnostics.stage("READ_DOCUMENT")
+            try {
+                changeAndReload {
+                    val stream = context.contentResolver.openInputStream(uri) ?: throw FileNotFoundException()
+                    stream.use { if (name == null) store.install(it) else store.update(it, name) }
+                    diagnostics.stage("REFRESH_LIST")
+                }
+                thumbnailRevision++
+                diagnostics.complete()
+            } catch (failure: FileNotFoundException) {
+                reportFailure(failure, R.string.mods_import_unreadable)
+            } catch (duplicate: NativeModStore.DuplicateModException) {
+                replacement = Replacement(duplicate.name, uri)
+                diagnostics.complete()
             }
-            thumbnailRevision++
-        } catch (failure: FileNotFoundException) {
-            reportFailure(failure, R.string.mods_import_unreadable)
-        } catch (duplicate: NativeModStore.DuplicateModException) {
-            replacement = Replacement(duplicate.name, uri)
         }
     }
 
@@ -248,6 +268,9 @@ internal class NativeModsModel(private val context: Context) : ViewModel() {
             } finally {
                 busy = false
             }
+            val next = pendingImport
+            pendingImport = null
+            if (next != null) importArchive(next.uri, next.name)
         }
     }
 }

@@ -36,7 +36,26 @@ final class VerifyNativeModStore {
         }
         Files.delete(retained);
         Files.delete(atomicTarget);
-        NativeModStore store = new NativeModStore(files);
+        Path freshFiles = Files.createDirectory(files.resolve("fresh-install"));
+        NativeModStore freshStore = new NativeModStore(freshFiles);
+        require(!Files.exists(freshFiles.resolve("mods")) && freshStore.list().isEmpty());
+        require(freshStore.install(zip("outer/manifest.txt", "outer/data/scripts/Test.lua")).equals("Test Mod"));
+        require(Files.isDirectory(freshFiles.resolve("mods")) && freshStore.list().size() == 1);
+        freshStore.remove(freshStore.list().get(0));
+        Files.delete(freshFiles.resolve("mods"));
+        Files.write(freshFiles.resolve("mods"), new byte[] {1});
+        try {
+            freshStore.install(zip("outer/manifest.txt", "outer/data/scripts/Test.lua"));
+            throw new AssertionError("A regular file was accepted as the mods directory");
+        } catch (IOException expected) {
+            require(Files.isRegularFile(freshFiles.resolve("mods")));
+            require(read(freshFiles.resolve("patools-active-mods.txt")).isEmpty());
+        }
+        try (java.util.stream.Stream<Path> entries = Files.list(freshFiles)) {
+            require(entries.noneMatch(path -> path.getFileName().toString().startsWith(".patools-mod-")));
+        }
+        java.util.List<String> stages = new java.util.ArrayList<>();
+        NativeModStore store = new NativeModStore(files, stages::add);
         Files.write(files.resolve("preferences.txt"), "Mods \"Legacy Mod\"\n".getBytes(StandardCharsets.UTF_8));
         Path legacy = Files.createDirectories(files.resolve("mods/legacy"));
         Files.write(legacy.resolve("manifest.txt"), "Name \"Legacy Mod\"\n".getBytes(StandardCharsets.UTF_8));
@@ -44,6 +63,9 @@ final class VerifyNativeModStore {
 
         String name = store.install(zip("outer/Manifest.txt", "outer/Data/language/de/manifest.txt", "outer/Data/scripts/Test.lua"));
         require(name.equals("Test Mod"));
+        require(stages.equals(Arrays.asList("COPY_ARCHIVE", "SCAN_ARCHIVE", "EXTRACT_FILES",
+                "REPAIR_MATERIALS", "READ_MANIFEST", "CHECK_INSTALLED", "COMMIT_MOD")));
+        stages.clear();
         require(read(files.resolve("patools-active-mods.txt")).equals("Legacy Mod,Test Mod"));
         NativeModStore.InstalledMod test = store.list().get(1);
         require(test.enabled && read(test.directory.resolve("data/scripts/Test.lua")).equals("data"));
