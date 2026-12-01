@@ -22,7 +22,10 @@ def main():
         files.mkdir()
         run([java / ("javac.exe" if os.name == "nt" else "javac"), "-encoding", "UTF-8", "-cp", archive_jar, "-d", directory,
              source / "NativeModStore.java", source / "ModArchive.java",
-             source / "MaterialDefinitionRepair.java", source / "VerifyNativeModStore.java"], check=True)
+             source / "MaterialDefinitionRepair.java", source / "VerifyNativeModStore.java",
+             source / "VerifyMaterialDefinitionRepair.java"], check=True)
+        run([java / ("java.exe" if os.name == "nt" else "java"), "-Xmx64m", "-cp", directory,
+             "com.paradoxplaza.prisonarchitect.patools.VerifyMaterialDefinitionRepair"], check=True)
         run([java / ("java.exe" if os.name == "nt" else "java"), "-cp", os.pathsep.join((str(directory), str(archive_jar))),
              "com.paradoxplaza.prisonarchitect.patools.VerifyNativeModStore", files, *args.mods], check=True)
 

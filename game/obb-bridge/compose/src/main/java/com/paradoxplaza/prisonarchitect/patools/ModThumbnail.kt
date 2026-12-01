@@ -2,6 +2,7 @@ package com.paradoxplaza.prisonarchitect.patools
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -87,6 +88,13 @@ private fun readThumbnail(directory: Path, pixels: Int): Bitmap? {
     } catch (_: IOException) {
         return null
     } catch (_: SecurityException) {
+        return null
+    } catch (failure: RuntimeException) {
+        Log.w("PAToolsMods", "Could not decode mod thumbnail", failure)
+        return null
+    } catch (failure: OutOfMemoryError) {
+        // An optional cover must not terminate a completed mod installation.
+        Log.w("PAToolsMods", "Not enough memory for mod thumbnail", failure)
         return null
     }
 }
