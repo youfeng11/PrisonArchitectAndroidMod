@@ -21,6 +21,8 @@ STACK, STOP, APP, WORLD, ITEMS, HEAP = (ARENA + n for n in (0x1000, 0x2000, 0x30
 def verify(apk):
     with ZipFile(apk) as archive:
         elf = ELFFile(BytesIO(archive.read(LIBRARY)))
+    object_id_ctor = next(symbol["st_value"] for symbol in elf.get_section_by_name(".dynsym").iter_symbols()
+                          if symbol.name == "_ZN8ObjectIdC1Eii")
     arm = Uc(UC_ARCH_ARM, UC_MODE_ARM)
     segments = list(elf.iter_segments(type='PT_LOAD'))
     end = max(s['p_vaddr'] + s['p_memsz'] for s in segments)
@@ -133,13 +135,16 @@ def verify(apk):
     def set_jobs():
         specs = [(1, 21, 30, 40, 'M4_WaterCottonPlant'), (2, 21, 30, 41, 'M4_WaterCottonPlant'),
                  (3, 21, 31, 40, 'M4_WaterCottonPlant'), (4, 20, 30, 40, 'M4_WaterCottonPlant'),
-                 (5, 21, 30, 40, 'Harvest'), (6, 21, 30, 40, 'M4_WaterCottonPlant')]
+                 (5, 21, 30, 40, 'Harvest'), (6, 21, 30, 40, 'M4_WaterCottonPlant'),
+                 (7, 21, 40, 30, 'M4_WaterCottonPlant')]
         addresses = []
         for job_id, kind, index, unique, action in specs:
             p = HEAP + job_id * 0x100
             put(p + 12, job_id)
             put(p + 20, kind)
-            put(p + 0x60, index, unique)
+            # Construct the target with the actual engine constructor. Its
+            # native field order must not be inferred from our C shim.
+            run(BASE + object_id_ctor, STOP, p + 0x60, index, unique)
             if len(action) <= 10:
                 arm.mem_write(p + 0x74, (bytes([len(action) * 2]) + action.encode()).ljust(12, b'\0'))
             else:
@@ -156,14 +161,31 @@ def verify(apk):
         set_jobs()
         stack[:] = arguments
         run(closures[0], STOP, state)
-        assert canceled == [6, 1] and word(queue + 8) == 4
+        assert canceled == [6, 1] and word(queue + 8) == 5
         assert stack == list(arguments)
+    set_jobs()
+    stack[:] = (proxy(30, 40), 'Harvest')
+    run(closures[0], STOP, state)
+    assert canceled == [5] and word(queue + 8) == 6
     for arguments in ((proxy(30, 42), job_name), ({}, job_name), (proxy(30, 40), 'Missing'), (), (1, job_name)):
         set_jobs()
         stack[:] = arguments
         run(closures[0], STOP, state)
-        assert not canceled and word(queue + 8) == 6 and stack == list(arguments)
-    print('Native Object.CancelJob registration, explicit/implicit targets, unique IDs, duplicate jobs and stack balance verified.')
+        assert not canceled and word(queue + 8) == 7 and stack == list(arguments)
+    for index, unique in ((0, 500), (700, 0), (0, 0), (123456, 654321)):
+        p = HEAP + 0x100
+        put(p + 12, 1)
+        put(p + 20, 21)
+        run(BASE + object_id_ctor, STOP, p + 0x60, index, unique)
+        arm.mem_write(p + 0x74, b'\x0eHarvest'.ljust(12, b'\0'))
+        put(ITEMS, p)
+        put(queue + 8, 1)
+        canceled.clear()
+        stack[:] = (proxy(index, unique), 'Harvest')
+        run(closures[0], STOP, state)
+        assert canceled == [1] and word(queue + 8) == 0 and stack == [proxy(index, unique), 'Harvest']
+    print('Native ObjectId constructor ABI, CancelJob registration, explicit/implicit targets, '
+          'reversed and zero IDs, duplicate jobs, short/long names and stack balance verified.')
 
 
 if __name__ == '__main__':

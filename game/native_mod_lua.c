@@ -7,7 +7,11 @@
 typedef struct lua_State lua_State;
 typedef int (*LuaFunction)(lua_State *);
 typedef struct { const char *name; LuaFunction function; } LuaRegistration;
-typedef struct { int index, unique; } ObjectId;
+/* ObjectId(index, unique) stores unique first in the pinned engine ABI. */
+typedef struct { int unique, index; } ObjectId;
+
+_Static_assert(offsetof(ObjectId, unique) == 0, "v49 ObjectId unique number");
+_Static_assert(offsetof(ObjectId, index) == 4, "v49 ObjectId array index");
 typedef union {
     uint8_t short_size;
     struct { unsigned capacity, size; const char *data; } long_string;
