@@ -4,17 +4,6 @@ plugins {
 }
 
 val libarchive = "me.zhanghai.android.libarchive:library:1.1.6"
-val libarchiveForJvm = configurations.create("libarchiveForJvm") {
-    isTransitive = false
-    isCanBeConsumed = false
-}
-
-tasks.register<Sync>("syncArchiveJar") {
-    from(libarchiveForJvm.elements.map { files ->
-        zipTree(files.single().asFile).matching { include("classes.jar") }
-    })
-    into(layout.buildDirectory.dir("archive-jvm"))
-}
 
 android {
     namespace = "com.paradoxplaza.prisonarchitect.patools"
@@ -57,5 +46,4 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     add("previewImplementation", "androidx.compose.ui:ui-tooling")
     implementation(libarchive)
-    add(libarchiveForJvm.name, "${libarchive}@aar")
 }

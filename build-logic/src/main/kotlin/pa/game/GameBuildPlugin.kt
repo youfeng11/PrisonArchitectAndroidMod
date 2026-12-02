@@ -8,6 +8,7 @@ import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.*
+import org.gradle.api.tasks.testing.Test
 import java.nio.file.Files
 import java.util.Properties
 
@@ -100,11 +101,19 @@ class GameBuildPlugin : Plugin<Project> {
             smaliClasspath.from(if (localSmali.isPresent) fileTree(localSmali.get()) { include("*.jar") } else smali)
             output.set(outputFile)
         }
+        val verifyModStore = tasks.register("verifyModStore", ModStoreCheck::class.java) {
+            group = "verification"
+            description = "Verify mod imports and material repair on the host JVM."
+            val unitTest = project(":mod-manager").tasks.named("testDebugUnitTest", Test::class.java).get()
+            testRuntime.from(unitTest.classpath)
+            val samples = ModFixtures(root)
+            archives.from(samples.standard, samples.manufactury, samples.upstream)
+        }
         val check = tasks.register("checkGame") {
             group = "game"
             description = "Run Python ARM regressions on an existing APK."
             mustRunAfter(build)
-            dependsOn(":mod-manager:syncArchiveJar")
+            if (gameProperty("checks", "full") == "full") dependsOn(verifyModStore)
             doLast {
                 val target = file(gameProperty("checkApk", outputFile.path))
                 require(target.isFile) { "Missing APK $target. Run buildGame first." }

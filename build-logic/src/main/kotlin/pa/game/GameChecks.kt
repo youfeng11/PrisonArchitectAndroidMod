@@ -11,12 +11,9 @@ internal class GameChecks(private val root: File, sdk: File, private val python:
         require(mode in listOf("smoke", "full"))
         root.resolve("build").mkdirs()
         ZipFile(apk).use { require(it.getEntry(OBB_ASSET) != null) { "APK is missing the bundled OBB" } }
-        val fixtures = listOf("mods_Office_Chair.zip", "mods_Additional_Guard_Sprites.zip", "mods_Additional_Staff_Sprites.zip",
-            "mods_2010s_Chinese_style_Prison_Mod.zip", "mods_clearer_needs_icons.zip", "batman-callout.zip",
-            "super-grants.zip", "log-export-fix.zip").map { root.resolve("fixtures/mods/$it").path }
-        val upstream = listOf("PA-CarpentryMod-upstream.zip", "MailRoom-upstream.zip",
-            "The-Creative-Grant-Mod-upstream.zip", "prison-architect-auto-staff-replacement-mod-upstream.zip")
-            .map { root.resolve("fixtures/mods/$it").path }
+        val samples = ModFixtures(root)
+        val fixtures = samples.standard.map { it.path }
+        val upstream = samples.upstream.map { it.path }
         require(obb.isFile) { "Missing OBB $obb" }
         if (mode == "full") {
             fixtures.forEach { require(File(it).isFile) { "Missing regression fixture $it" } }
@@ -32,7 +29,7 @@ internal class GameChecks(private val root: File, sdk: File, private val python:
         add("Native mod loading", "verify_native_mod_scan.py", *scan.toTypedArray())
         add("Native Lua job API", "verify_native_mod_lua.py", apk.path)
         add("Program list gestures", "verify_native_program_scroll.py", apk.path)
-        val manufactury = root.resolve("fixtures/mods/mods_Manufactury_4_0.zip")
+        val manufactury = samples.manufactury
         val researchMods = if (mode == "full") listOf(manufactury.path, upstream[1], upstream[2]) else emptyList()
         add("Desktop research and tablet controls", "verify_desktop_research.py", apk.path, obb.path, *researchMods.toTypedArray())
         add("Bundled resources and startup", "verify_offline_game.py", apk.path, obb.path, tools.android("aapt").path,
@@ -52,8 +49,6 @@ internal class GameChecks(private val root: File, sdk: File, private val python:
             require(manufactury.isFile) { "Missing regression fixture $manufactury" }
             add("Manufactury atlas", "verify_native_mod_atlas.py", apk.path, obb.path, manufactury.path)
             add("Upstream mod atlases", "verify_native_mod_atlas.py", apk.path, obb.path, *upstream.take(3).toTypedArray())
-            add("Mod storage and imports", "verify_native_mod_store.py", tools.javaHome.path,
-                *fixtures.toTypedArray(), manufactury.path, *upstream.toTypedArray())
         }
         val executor = Executors.newFixedThreadPool(4)
         try {
