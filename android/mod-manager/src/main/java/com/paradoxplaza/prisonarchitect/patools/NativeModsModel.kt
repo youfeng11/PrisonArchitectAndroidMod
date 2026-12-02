@@ -51,7 +51,12 @@ internal class NativeModsModel(private val context: Context) : ViewModel() {
         private set
     var operationError by mutableStateOf<OperationError?>(null)
         private set
-    var needsRestart by mutableStateOf(false)
+    // Only the manager process uses these preferences. A new game session
+    // loads the current mods even if the previous manager process was killed.
+    private val restartPrefs = context.getSharedPreferences("mod-restart", Context.MODE_PRIVATE)
+    private var pendingSessionKey by mutableStateOf(restartPrefs.getString("session", null))
+    val needsRestart: Boolean get() = pendingSessionKey != null
+    var restartRequest by mutableStateOf<GameSession?>(null)
         private set
     var thumbnailRevision by mutableStateOf(0)
         private set
@@ -59,6 +64,7 @@ internal class NativeModsModel(private val context: Context) : ViewModel() {
     init { reload(showConfirmation = false) }
 
     fun onResume() {
+        if (pendingSession() != restartRequest) dismissRestart()
         if (hasResumed) refresh(showConfirmation = false)
         hasResumed = true
     }
@@ -145,28 +151,49 @@ internal class NativeModsModel(private val context: Context) : ViewModel() {
 
     fun remove(mod: NativeModStore.InstalledMod) = change { store.remove(mod) }
 
-    fun runningGamePid(): Int {
-        val manager = context.getSystemService(ActivityManager::class.java)
-        return manager.runningAppProcesses?.firstOrNull {
-            it.uid == Process.myUid() && it.processName == context.packageName
-        }?.pid ?: 0
+    private fun setPendingSession(session: GameSession?) {
+        val key = session?.key
+        if (pendingSessionKey == key) return
+        pendingSessionKey = key
+        restartPrefs.edit().putString("session", key).apply()
     }
 
-    fun restarted() {
-        needsRestart = false
-        message = null
+    private fun pendingSession(): GameSession? {
+        val key = pendingSessionKey ?: return null
+        val current = GameSessionTracker.current(context)
+        if (current?.pendingFor(key) == true) return current
+        setPendingSession(null)
+        return null
+    }
+
+    fun play(openGame: () -> Unit) {
+        restartRequest = pendingSession()
+        if (restartRequest == null) openGame()
+    }
+
+    fun dismissRestart() {
+        restartRequest = null
     }
 
     fun restart(openGame: () -> Unit) = runTask {
-        val pid = runningGamePid()
-        if (pid != 0) Process.killProcess(pid)
-        val deadline = SystemClock.elapsedRealtime() + 2_500
-        while (runningGamePid() != 0 && SystemClock.elapsedRealtime() < deadline) delay(50)
-        if (runningGamePid() != 0) error(R.string.mods_game_still_running)
-        else {
-            restarted()
-            openGame()
+        val confirmed = restartRequest ?: return@runTask
+        dismissRestart()
+        if (confirmed == pendingSession()) {
+            Process.killProcess(confirmed.pid)
+            val manager = context.getSystemService(ActivityManager::class.java)
+            fun stillRunning() = manager.runningAppProcesses.orEmpty().any {
+                it.uid == Process.myUid() && it.processName == context.packageName && it.pid == confirmed.pid
+            }
+            val deadline = SystemClock.elapsedRealtime() + 2_500
+            while (stillRunning() && SystemClock.elapsedRealtime() < deadline) delay(50)
+            if (stillRunning()) {
+                error(R.string.mods_game_still_running)
+                return@runTask
+            }
         }
+        setPendingSession(null)
+        message = null
+        openGame()
     }
 
     fun error(@StringRes resource: Int, vararg arguments: String) {
@@ -216,11 +243,12 @@ internal class NativeModsModel(private val context: Context) : ViewModel() {
     private fun change(action: () -> Unit) = runTask { changeAndReload(action) }
 
     private suspend fun changeAndReload(action: () -> Unit) {
-        mods = withContext(Dispatchers.IO) {
+        val session = withContext(Dispatchers.IO) {
             action()
-            store.listByPriority()
+            GameSessionTracker.current(context)
         }
-        needsRestart = true
+        setPendingSession(session)
+        mods = withContext(Dispatchers.IO) { store.listByPriority() }
         loaded = true
         message = Notice(R.string.mods_saved)
     }

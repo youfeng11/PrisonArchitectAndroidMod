@@ -25,6 +25,11 @@ abstract class ModStoreCheck : DefaultTask() {
         try {
             processes.javaexec {
                 classpath(testRuntime)
+                mainClass.set("$testPackage.VerifyGameSession")
+                args(files.resolve("game-session").path)
+            }
+            processes.javaexec {
+                classpath(testRuntime)
                 mainClass.set("$testPackage.VerifyNativeModStore")
                 args(files.path)
                 args(archives.files.map { it.path })

@@ -37,7 +37,7 @@
     <string name="mods_refreshed">模组列表已刷新。</string>
     <string name="mods_game_still_running">游戏仍在运行。请关闭游戏后再打开。</string>
     <string name="mods_import_unreadable">无法读取所选模组压缩包。</string>
-    <string name="mods_saved">模组已保存，重启游戏后生效。</string>
+    <string name="mods_saved">模组已保存，下次启动游戏时生效。</string>
     <string name="mods_io_error">无法处理模组。请检查所选文件和可用空间。</string>
     <string name="mods_error_title">模组操作失败</string>
     <string name="mods_copy_error">复制详情</string>

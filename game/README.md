@@ -100,7 +100,7 @@ keytool -genkeypair -keystore signing/prisonarchitect.p12 -storetype PKCS12 -ali
 
 ## 游戏内模组管理
 
-游戏 APK 在启动器中的「监狱建筑师模组」入口使用 Jetpack Compose。可导入带 `manifest.txt` 的 ZIP、RAR（RAR4 或 RAR5）、7z、TAR、TAR.GZ、TAR.BZ2 和 TAR.XZ。导入按压缩包内容识别格式，这些压缩包也可以使用 `.mod` 后缀。请使用单卷、无密码的压缩包。模组可直接启停、调整顺序或删除。冷启动游戏后生效，游戏已运行时可以先返回保存，再选择重启。
+游戏 APK 在启动器中的「监狱建筑师模组」入口使用 Jetpack Compose。可导入带 `manifest.txt` 的 ZIP、RAR（RAR4 或 RAR5）、7z、TAR、TAR.GZ、TAR.BZ2 和 TAR.XZ。导入按压缩包内容识别格式，这些压缩包也可以使用 `.mod` 后缀。请使用单卷、无密码的压缩包。模组可直接启停、调整顺序或删除。改动在下次启动游戏时生效。改动时的游戏界面仍在前台或后台时，模组页会在重启前提醒保存；游戏已经关闭或没有待应用的改动时，点「进入游戏」会直接打开或返回游戏。
 
 也可以在文件管理器选中压缩包，通过「打开方式」选择「监狱建筑师模组」，然后确认导入。
 

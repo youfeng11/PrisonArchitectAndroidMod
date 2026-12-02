@@ -37,7 +37,7 @@
     <string name="mods_refreshed">Mod list refreshed.</string>
     <string name="mods_game_still_running">The game is still running. Close it and try again.</string>
     <string name="mods_import_unreadable">Could not read the selected mod archive.</string>
-    <string name="mods_saved">Mods saved. Restart the game to apply changes.</string>
+    <string name="mods_saved">Mods saved. Changes apply the next time the game starts.</string>
     <string name="mods_io_error">Could not process mods. Check the selected file and available storage.</string>
     <string name="mods_error_title">Mod operation failed</string>
     <string name="mods_copy_error">Copy details</string>

@@ -10,11 +10,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
@@ -24,13 +20,12 @@ internal fun NativeModsRoute(model: NativeModsModel, pickMod: () -> Unit, openGa
     val externalArchive = model.externalArchive
     val replacement = model.replacement
     val canConfirmImport = !model.busy && !model.pickingArchive && replacement == null
-    var confirmRestart by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val notice = model.message
     val noticeText = notice?.let { stringResource(it.resource, *it.args) }
 
     LaunchedEffect(externalArchive) {
-        if (externalArchive != null) confirmRestart = false
+        if (externalArchive != null) model.dismissRestart()
     }
     LaunchedEffect(notice, noticeText) {
         if (notice != null && noticeText != null) {
@@ -59,19 +54,16 @@ internal fun NativeModsRoute(model: NativeModsModel, pickMod: () -> Unit, openGa
         if (replacement != null) {
             ModReplacementDialog(replacement.name, model::confirmReplacement, model::dismissReplacement)
         }
-        if (confirmRestart) {
+        if (model.restartRequest != null) {
             ModConfirmationDialog(
                 title = R.string.mods_restart_title,
                 message = stringResource(R.string.mods_restart_message),
                 confirmLabel = R.string.mods_restart,
-                onConfirm = {
-                    confirmRestart = false
-                    model.restart(openGame)
-                },
-                onDismiss = { confirmRestart = false },
+                onConfirm = { model.restart(openGame) },
+                onDismiss = model::dismissRestart,
                 cancelLabel = R.string.mods_return,
                 onCancel = {
-                    confirmRestart = false
+                    model.dismissRestart()
                     openGame()
                 },
             )
@@ -94,14 +86,7 @@ internal fun NativeModsRoute(model: NativeModsModel, pickMod: () -> Unit, openGa
                 enable = model::enable,
                 move = model::move,
                 remove = model::remove,
-                play = {
-                    if (model.runningGamePid() == 0) {
-                        model.restarted()
-                        openGame()
-                    } else {
-                        confirmRestart = true
-                    }
-                },
+                play = { model.play(openGame) },
             ),
             snackbar = snackbar,
         )

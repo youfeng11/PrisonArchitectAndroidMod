@@ -15,6 +15,7 @@ internal fun replaceSmaliMethods(source: String, changes: Map<String, String>): 
 internal class OfflineDex(private val tools: Toolchain, private val profile: V49Profile, private val smaliClasspath: String) {
     private val game = "com/paradoxplaza/prisonarchitect"
     private val helper = "L$game/patools/EmbeddedObb;"
+    private val session = "L$game/patools/GameSessionTracker;"
     private fun methods(file: File, changes: Map<String, String>) {
         file.writeText(replaceSmaliMethods(file.readText(), changes))
     }
@@ -25,9 +26,21 @@ internal class OfflineDex(private val tools: Toolchain, private val profile: V49
         val cli = listOf(tools.java("java").path, "-cp", smaliClasspath)
         tools.run(cli + listOf("com.android.tools.smali.baksmali.Main", "disassemble", "--jobs", "4", "-o", smali.path, source.path))
         methods(smali.resolve("mz.smali"), mapOf("a(L$game/core/MainActivity;)Z" to
-            "    .locals 1\n    invoke-static {p0}, ${helper}->prepareForStartup(Landroid/app/Activity;)Z\n    move-result v0\n    return v0"))
-        methods(smali.resolve("$game/core/MainActivity.smali"), mapOf("getApkExpansionPath()Ljava/lang/String;" to
+            "    .locals 1\n    invoke-static {p0}, ${session}->onGameStart(Landroid/app/Activity;)V\n" +
+            "    invoke-static {p0}, ${helper}->prepareForStartup(Landroid/app/Activity;)Z\n    move-result v0\n    return v0"))
+        val mainActivity = smali.resolve("$game/core/MainActivity.smali")
+        methods(mainActivity, mapOf("getApkExpansionPath()Ljava/lang/String;" to
             "    .locals 1\n    invoke-static {}, ${helper}->getPath()Ljava/lang/String;\n    move-result-object v0\n    return-object v0"))
+        // v49 inherits SDLActivity.onDestroy(), which shuts down the native game.
+        mainActivity.appendText("""
+
+            .method public onDestroy()V
+                .locals 0
+                invoke-super {p0}, Lorg/libsdl/app/SDLActivity;->onDestroy()V
+                invoke-static {p0}, ${session}->onGameDestroy(Landroid/app/Activity;)V
+                return-void
+            .end method
+        """.trimIndent() + "\n")
         val noop = "    .locals 0\n    return-void"
         methods(smali.resolve("$game/core/GooglePlayRemoteNotificationNativeInterface.smali"), mapOf("RequestRemoteToken()V" to noop))
         methods(smali.resolve("$game/tracking/AdjustNativeInterface.smali"), listOf("onInit()V", "trackEvent(Ljava/lang/String;)V",
