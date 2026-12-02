@@ -2,31 +2,42 @@ package pa.game
 
 import java.io.File
 
+internal class NativeSources(root: File) {
+    val directory = root.resolve("game/native")
+    val hooks = directory.resolve("hooks.S")
+    val inputs = directory.listFiles().orEmpty()
+        .filter { it.isFile && (it == hooks || it.extension == "c" || it.extension == "h") }
+        .sortedBy { it.name }
+    val bankSources = inputs.filter { it.extension == "c" }
+}
+
 internal class NativePatcher(private val tools: Toolchain, private val profile: V49Profile) {
     fun build(original: ByteArray, staging: File): ByteArray {
         require(sha256(original) == profile.text("ORIGINAL_SHA256")) { "Expected the original v49 ARM library" }
-        val source = tools.root.resolve("game/register_object_sprites.S")
-        val obj = staging.resolve("register.o")
-        val replacement = staging.resolve("replacements.o")
-        val lua = staging.resolve("mod_lua.o")
-        val ui = staging.resolve("mod_ui.o")
-        val desktop = staging.resolve("desktop_research.o")
+        val sources = NativeSources(tools.root)
+        val hooks = staging.resolve("hooks.o")
         val elf = staging.resolve("register.elf")
         val code = staging.resolve("register.bin")
         val bank = staging.resolve("bank.bin")
-        tools.run(tools.native("clang"), "--target=armv7a-linux-androideabi", "-c", source, "-o", obj)
-        for ((name, target) in listOf("native_sprite_replacements.c" to replacement, "native_mod_lua.c" to lua,
-                "native_mod_ui.c" to ui, "native_desktop_research.c" to desktop)) {
+        tools.run(tools.native("clang"), "--target=armv7a-linux-androideabi", "-I", sources.directory,
+            "-c", sources.hooks, "-o", hooks)
+        val bankObjects = sources.bankSources.map { source ->
+            val target = staging.resolve("${source.name}.o")
             tools.run(tools.native("clang"), "--target=armv7a-linux-androideabi21", "-marm", "-Oz", "-fPIC",
                 "-ffreestanding", "-fno-stack-protector", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
-                "-Wall", "-Wextra", "-Werror", "-c", source.resolveSibling(name), "-o", target)
+                "-Wall", "-Wextra", "-Werror", "-I", sources.directory, "-c", source, "-o", target)
+            target
         }
         val layout = staging.resolve("patch.ld")
-        layout.writeText("SECTIONS { .text 0x${profile.address("CAVE").toString(16)} : { *register.o(.text) } " +
-            ".bank_code 0x${profile.address("BANK_CODE").toString(16)} : { *replacements.o(.text .text.* .rodata .rodata.*) *mod_lua.o(.text .text.* .rodata .rodata.*) *mod_ui.o(.text .text.* .rodata .rodata.*) *desktop_research.o(.text .text.* .rodata .rodata.*) } }\n")
+        layout.writeText("""
+            SECTIONS {
+                .text 0x${profile.address("CAVE").toString(16)} : { *hooks.o(.text) }
+                .bank_code 0x${profile.address("BANK_CODE").toString(16)} : { *.c.o(.text .text.* .rodata .rodata.*) }
+            }
+        """.trimIndent())
         tools.run(listOf(tools.native("ld.lld").path, "-T", layout.path, "--entry=register_object_sprites") +
             profile.linkSymbols.map { (name, value) -> "--defsym=$name=$value" } +
-            listOf(obj.path, replacement.path, lua.path, ui.path, desktop.path, "-o", elf.path))
+            listOf(hooks.path) + bankObjects.map { it.path } + listOf("-o", elf.path))
         val symbols = tools.run(tools.native("llvm-nm"), "--defined-only", elf).lineSequence()
             .filter { it.isNotBlank() }.associate { line ->
                 val fields = line.trim().split(Regex("\\s+"))

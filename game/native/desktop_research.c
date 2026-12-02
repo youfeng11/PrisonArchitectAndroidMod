@@ -1,13 +1,7 @@
 /* Retain the desktop research canvas and the tablet's original close control. */
-#include <stdint.h>
-#include <stdbool.h>
+#include "tablet_widgets.h"
 #include <string.h>
 
-typedef union {
-    uint8_t short_size;
-    struct { unsigned capacity, size; const char *data; } long_string;
-} GameString;
-typedef struct { void *widget, *owner; } WidgetReference;
 typedef struct { WidgetReference *begin, *end, *capacity; } WidgetVector;
 typedef struct { uint8_t reserved[0x28]; GameString name; } DialogComponent;
 typedef struct { DialogComponent *component; float x, y; } DialogRenderEvent;
@@ -32,9 +26,6 @@ extern void desktop_widget_draw(void *, void *);
 extern void desktop_widget_visible(void *, bool);
 extern void desktop_widget_input(void *, bool);
 extern void desktop_widget_children(WidgetVector *, void *);
-extern void widget_child(WidgetReference *, void *, const GameString *);
-extern void release_widget_reference(void *);
-extern void delete_object(void *);
 
 typedef struct { float x, y; } WidgetPoint;
 typedef struct { uint8_t reserved[0x14]; int width, height; } WindowManagerSize;
@@ -71,14 +62,8 @@ void keep_research_tooltip_visible(uint8_t *popup) {
     else if (left >= 0) rect[0] = left;
 }
 
-static GameString borrow(const char *value) {
-    return (GameString){.long_string = {1, strlen(value), value}};
-}
-static const char *string_data(const GameString *value) {
-    return value->short_size & 1 ? value->long_string.data : (const char *)value + 1;
-}
 static int research_window_id(void *manager) {
-    GameString name = borrow("Research");
+    GameString name = borrow_string("Research", sizeof("Research") - 1);
     return manager ? desktop_window_id(manager, &name) : -1;
 }
 static void restore_map_mode(void) {
@@ -87,7 +72,7 @@ static void restore_map_mode(void) {
 }
 static void *child(void *root, const char *name) {
     WidgetReference found = {0};
-    GameString key = borrow(name);
+    GameString key = borrow_string(name, strlen(name));
     widget_child(&found, root, &key);
     void *widget = found.widget;
     if (found.owner) release_widget_reference(found.owner);

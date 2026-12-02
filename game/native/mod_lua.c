@@ -1,7 +1,5 @@
 /* Lua API additions for the pinned Android v49 engine. */
-#include <stdbool.h>
-#include <stddef.h>
-#include <stdint.h>
+#include "engine.h"
 #include <string.h>
 
 typedef struct lua_State lua_State;
@@ -12,10 +10,6 @@ typedef struct { int unique, index; } ObjectId;
 
 _Static_assert(offsetof(ObjectId, unique) == 0, "v49 ObjectId unique number");
 _Static_assert(offsetof(ObjectId, index) == 4, "v49 ObjectId array index");
-typedef union {
-    uint8_t short_size;
-    struct { unsigned capacity, size; const char *data; } long_string;
-} GameString;
 
 typedef struct {
     uint8_t reserved0[12];
@@ -97,7 +91,7 @@ static int cancel_object_job(lua_State *state) {
             if (item->kind != 21 || item->target.index != target.index || item->target.unique != target.unique) continue;
             const GameString *action = &item->action;
             unsigned size = action->short_size & 1 ? action->long_string.size : action->short_size >> 1;
-            const char *text = action->short_size & 1 ? action->long_string.data : (const char *)action + 1;
+            const char *text = string_data(action);
             if (size == length && !memcmp(text, name, length)) cancel_work_job(queue, item->id, false);
         }
     }
