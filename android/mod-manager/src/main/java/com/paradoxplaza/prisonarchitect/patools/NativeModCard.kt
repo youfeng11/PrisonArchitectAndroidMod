@@ -70,6 +70,7 @@ internal fun NativeModCard(
                     modifier = Modifier.semantics { contentDescription = enableLabel },
                 )
             }
+            mod.dlcWarning?.let { ModDlcNotice(it, modifier = Modifier.padding(top = 6.dp)) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (mod.enabled) {
                     TextButton(enabled = controlsEnabled && canMoveToTop, onClick = onMoveToTop) {

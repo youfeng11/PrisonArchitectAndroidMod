@@ -16,6 +16,8 @@ import java.util.zip.ZipOutputStream;
 final class VerifyNativeModStore {
     public static void main(String[] arguments) throws IOException {
         Path files = Paths.get(arguments[0]);
+        VerifyModDlcWarning.verify(files);
+        verifyDlcApproval(Files.createDirectory(files.resolve("dlc-approval")));
         Path atomicTarget = files.resolve("atomic-write-check.txt");
         Files.write(atomicTarget, "original".getBytes(StandardCharsets.UTF_8));
         NativeModStore.writeAtomically(atomicTarget, "replacement".getBytes(StandardCharsets.UTF_8));
@@ -282,6 +284,84 @@ final class VerifyNativeModStore {
         System.out.println("ZIP roots, UTF-8/GBK names, corrupt archives, invalid manifests, failed reads, "
                 + "unavailable native reader, staging cleanup, "
                 + "selection migration, load order, update recovery, removal and traversal rejection verified.");
+    }
+
+    private static void verifyDlcApproval(Path files) throws IOException {
+        Path orphan = Files.createDirectory(files.resolve(".patools-mod-old"));
+        Files.write(orphan.resolve("content"), new byte[] { 1 });
+        String[] paths = {"wrapper/manifest.txt", "wrapper/data/prefabs_dlc.txt"};
+        String plain = "Name \"DLC Test\"\n", declared = plain + "RequiredDLC \"Going Green\"\n";
+        NativeModStore store = new NativeModStore(files);
+        Path selection = files.resolve("patools-active-mods.txt");
+
+        try (NativeModStore.PreparedImport cancel = store.prepare(archive(paths, new String[]{declared, ""}))) {
+            require(cancel.getName().equals("DLC Test") && !cancel.getReplacesExisting());
+            require(cancel.getDlcWarning() != null && !cancel.getDlcWarning().getDeclared().isEmpty());
+            require(new NativeModStore(files).list().isEmpty() && !Files.exists(selection));
+            require(!Files.exists(orphan) && countStagedImports(files) == 1);
+        }
+        require(countStagedImports(files) == 0 && !Files.exists(files.resolve("mods")));
+
+        // A DLC warning survives a cold list and remains visible for disabled mods.
+        NativeModStore.PreparedImport first = store.prepare(archive(paths, new String[]{declared, ""}));
+        require(store.commit(first, false).equals(first.getName()));
+        NativeModStore.InstalledMod installed = new NativeModStore(files).list().get(0);
+        require(first.getDlcWarning().equals(installed.dlcWarning));
+        store.setEnabled(installed, false);
+        require(store.list().get(0).dlcWarning.equals(installed.dlcWarning));
+        String[] unsupported = {"wrapper/manifest.txt", "wrapper/data/materials_dlc.txt"};
+        ModDlcWarning incoming;
+        try (NativeModStore.PreparedImport replacement = store.prepare(archive(unsupported, new String[]{plain, "data"}))) {
+            incoming = replacement.getDlcWarning();
+            require(replacement.getReplacesExisting() && incoming != null && incoming.getDeclared().isEmpty()
+                    && !incoming.getSignals().isEmpty());
+            require(store.list().get(0).dlcWarning.equals(first.getDlcWarning()));
+        }
+        require(store.list().get(0).dlcWarning.equals(first.getDlcWarning()) && countStagedImports(files) == 0);
+        store.update(archive(unsupported, new String[]{plain, "data"}), installed.name);
+        require(incoming.equals(store.list().get(0).dlcWarning) && !store.list().get(0).enabled);
+        try (NativeModStore.PreparedImport prefab = store.prepare(archive(paths, new String[]{plain, ""}))) {
+            ModDlcWarning warning = prefab.getDlcWarning();
+            require(warning != null && warning.getDeclared().isEmpty()
+                    && warning.getSignals().equals(java.util.Collections.singletonList("data/prefabs_dlc.txt")));
+            store.commit(prefab, true);
+            require(warning.equals(store.list().get(0).dlcWarning));
+        }
+
+        NativeModStore.PreparedImport superseded = store.prepare(archive(paths, new String[]{declared, ""}));
+        store.update(archive(unsupported, new String[]{plain, "data"}), installed.name);
+        try {
+            store.commit(superseded, true);
+            throw new AssertionError("An intervening update was overwritten");
+        } catch (NativeModStore.InvalidModException expected) {
+            require(expected.reason == NativeModStore.ModError.CHANGED_UPDATE);
+            require(incoming.equals(store.list().get(0).dlcWarning));
+        }
+
+        // A previous confirmation cannot resurrect another install that was removed.
+        NativeModStore.PreparedImport stale = store.prepare(archive(paths, new String[]{declared, ""}));
+        store.remove(installed);
+        try {
+            store.commit(stale, true);
+            throw new AssertionError("Missing replacement target was installed");
+        } catch (NativeModStore.InvalidModException expected) {
+            require(expected.reason == NativeModStore.ModError.MISSING_UPDATE);
+        }
+        require(countStagedImports(files) == 0 && store.list().isEmpty());
+        NativeModStore.PreparedImport pending = store.prepare(archive(paths, new String[]{declared, ""}));
+        store.install(archive(new String[]{"wrapper/manifest.txt"}, new String[]{plain}));
+        try {
+            store.commit(pending, false);
+            throw new AssertionError("Newly installed duplicate was overwritten");
+        } catch (NativeModStore.DuplicateModException expected) {
+            require(store.list().get(0).dlcWarning == null && countStagedImports(files) == 0);
+        }
+    }
+
+    private static long countStagedImports(Path files) throws IOException {
+        try (java.util.stream.Stream<Path> entries = Files.list(files)) {
+            return entries.filter(path -> path.getFileName().toString().startsWith(".patools-mod-")).count();
+        }
     }
 
     private static String read(Path path) throws IOException {

@@ -42,7 +42,7 @@ internal data class NativeModsUiState(
     val refreshing: Boolean = false,
     val needsRestart: Boolean = false,
     val thumbnailRevision: Int = 0,
-    val externalImportPending: Boolean = false,
+    val importPending: Boolean = false,
 ) {
     val canEdit: Boolean get() = loaded && canRefresh
 }
@@ -67,8 +67,8 @@ internal fun NativeModsScreen(
     var removing by rememberSaveable { mutableStateOf<String?>(null) }
     var details by rememberSaveable { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(state.externalImportPending) {
-        if (state.externalImportPending) {
+    LaunchedEffect(state.importPending) {
+        if (state.importPending) {
             details = null
             removing = null
         }

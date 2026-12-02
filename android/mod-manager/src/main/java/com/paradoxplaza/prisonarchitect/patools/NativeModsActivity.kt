@@ -31,7 +31,7 @@ class NativeModsActivity : ComponentActivity() {
         }
         if (savedInstanceState == null) {
             receiveExternalArchive(intent)
-        } else if (model.externalArchive == null) {
+        } else if (model.archiveToRestore == null) {
             savedInstanceState.getString("externalArchive")?.let { offerExternalArchive(Uri.parse(it)) }
         }
         setContent {
@@ -59,7 +59,7 @@ class NativeModsActivity : ComponentActivity() {
         if (model.pickingArchive) {
             outState.putBoolean("pickingArchive", true)
         }
-        model.externalArchive?.let { outState.putString("externalArchive", it.toString()) }
+        model.archiveToRestore?.let { outState.putString("externalArchive", it.toString()) }
     }
 
     private fun receiveExternalArchive(intent: Intent) {

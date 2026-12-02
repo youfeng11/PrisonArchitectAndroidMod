@@ -80,13 +80,29 @@ internal fun ModConfirmationDialog(
 }
 
 @Composable
-internal fun ModReplacementDialog(name: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    ModConfirmationDialog(
-        title = R.string.mods_replace_title,
-        message = stringResource(R.string.mods_replace_message, name),
-        confirmLabel = R.string.mods_replace,
-        onConfirm = onConfirm,
-        onDismiss = onDismiss,
+internal fun ModInstallDialog(
+    name: String,
+    warning: ModDlcWarning?,
+    replacing: Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val confirmLabel = when {
+        warning == null -> if (replacing) R.string.mods_replace else R.string.mods_import
+        replacing -> R.string.mods_dlc_replace_anyway
+        else -> R.string.mods_dlc_install_anyway
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(if (replacing) R.string.mods_replace_title else R.string.mods_import)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(if (replacing) stringResource(R.string.mods_replace_message, name) else name)
+                warning?.let { ModDlcNotice(it, detailed = true) }
+            }
+        },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(confirmLabel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.mods_cancel)) } },
     )
 }
 
@@ -97,6 +113,7 @@ internal fun ModDetailsDialog(mod: NativeModStore.InstalledMod, onClose: () -> U
         title = { Text(mod.name) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                mod.dlcWarning?.let { ModDlcNotice(it, detailed = true) }
                 if (mod.author.isNotBlank()) Text(stringResource(R.string.mods_author, mod.author))
                 if (mod.version.isNotBlank()) Text(stringResource(R.string.mods_version, mod.version))
                 if (mod.date.isNotBlank()) Text(stringResource(R.string.mods_date, mod.date))

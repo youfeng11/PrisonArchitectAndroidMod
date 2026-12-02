@@ -7,9 +7,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import java.nio.file.Paths
 
 private val sampleMods = listOf(
-    sampleMod("Garden Furniture", loadPosition = 1),
+    sampleMod("Garden Furniture", loadPosition = 1, warning = ModDlcWarning(listOf("Going Green"), emptyList())),
     sampleMod("Additional Guard Uniforms", loadPosition = 0),
-    sampleMod("Clearer Signs", loadPosition = -1),
+    sampleMod("Clearer Signs", loadPosition = -1, warning = ModDlcWarning(emptyList(), listOf("data/materials_dlc.txt"))),
 )
 
 private val previewActions = NativeModsActions(
@@ -37,7 +37,8 @@ private fun InstalledModsPreview() {
 @Composable
 private fun ReplaceInstalledModPreview() {
     NativeModsPreview(NativeModsUiState(mods = sampleMods, canRefresh = false)) {
-        ModReplacementDialog(sampleMods.first().name, onConfirm = {}, onDismiss = {})
+        val mod = sampleMods.first()
+        ModInstallDialog(mod.name, mod.dlcWarning, replacing = true, onConfirm = {}, onDismiss = {})
     }
 }
 
@@ -49,10 +50,11 @@ private fun NativeModsPreview(state: NativeModsUiState, dialog: @Composable () -
     }
 }
 
-private fun sampleMod(name: String, loadPosition: Int): NativeModStore.InstalledMod {
+private fun sampleMod(name: String, loadPosition: Int, warning: ModDlcWarning? = null): NativeModStore.InstalledMod {
     return NativeModStore.InstalledMod(
         Paths.get("preview", name),
         mapOf("Name" to name, "Author" to "Example author", "Version" to "1.0"),
         loadPosition,
+        warning,
     )
 }

@@ -104,6 +104,10 @@ keytool -genkeypair -keystore signing/prisonarchitect.p12 -storetype PKCS12 -ali
 
 也可以在文件管理器选中压缩包，通过「打开方式」选择「监狱建筑师模组」，然后确认导入。
 
+管理页会在安装或覆盖前离线检查 DLC 依赖。模组作者可在根清单中写入 `RequiredDLC "Going Green; Island Bound"`，这是本管理器约定的可选字段。管理页也识别说明里的常见中英文依赖声明。仅发现 `data/materials_dlc.txt`、`data/objects_d11_2.png` 或 `data/prefabs_dlc.txt` 时，卡片会提示「可能依赖 DLC」，详情列出对应文件。仅在 Steam 创意工坊页面声明的依赖，离线导入时无法识别。
+
+有警告时可以取消或继续导入。取消会丢弃暂存内容，原有模组和启用顺序保持不变。安装后，警告也会显示在模组卡片和详情中。
+
 已启用的模组按覆盖优先级显示。长按卡片可拖动排序，上面的模组会覆盖下面的模组。导入同名模组时可确认覆盖，覆盖后会保留启用状态和顺序。详情中可查看模组清单提供的作者、版本、日期和说明。
 
 `data/events.txt`、`data/jobs.txt` 和 `data/prefabs.txt` 支持添加新定义。桌面模组中的 `data/prefabs_dlc.txt` 会在同一模组的 `prefabs.txt` 之后读取。后加载的同名定义保留已有编号，用于随机事件、工作和快速搭建模板。

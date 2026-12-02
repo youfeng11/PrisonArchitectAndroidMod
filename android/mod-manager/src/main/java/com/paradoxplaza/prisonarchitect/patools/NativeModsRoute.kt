@@ -17,16 +17,12 @@ import androidx.compose.ui.res.stringResource
 
 @Composable
 internal fun NativeModsRoute(model: NativeModsModel, pickMod: () -> Unit, openGame: () -> Unit) {
-    val externalArchive = model.externalArchive
-    val replacement = model.replacement
-    val canConfirmImport = !model.busy && !model.pickingArchive && replacement == null
+    val review = model.installReview
+    val canEdit = !model.busy && !model.pickingArchive && review == null
     val snackbar = remember { SnackbarHostState() }
     val notice = model.message
     val noticeText = notice?.let { stringResource(it.resource, *it.args) }
 
-    LaunchedEffect(externalArchive) {
-        if (externalArchive != null) model.dismissRestart()
-    }
     LaunchedEffect(notice, noticeText) {
         if (notice != null && noticeText != null) {
             snackbar.showSnackbar(noticeText)
@@ -42,17 +38,14 @@ internal fun NativeModsRoute(model: NativeModsModel, pickMod: () -> Unit, openGa
                 onClose = model::dismissError,
             )
         }
-        if (externalArchive != null && canConfirmImport) {
-            ModConfirmationDialog(
-                title = R.string.mods_import,
-                message = stringResource(R.string.mods_import_external_message),
-                confirmLabel = R.string.mods_import,
-                onConfirm = model::confirmExternalArchive,
-                onDismiss = model::dismissExternalArchive,
+        if (review != null) {
+            ModInstallDialog(
+                name = review.name,
+                warning = review.dlcWarning,
+                replacing = review.replacesExisting,
+                onConfirm = model::confirmInstall,
+                onDismiss = model::dismissInstall,
             )
-        }
-        if (replacement != null) {
-            ModReplacementDialog(replacement.name, model::confirmReplacement, model::dismissReplacement)
         }
         if (model.restartRequest != null) {
             ModConfirmationDialog(
@@ -72,13 +65,13 @@ internal fun NativeModsRoute(model: NativeModsModel, pickMod: () -> Unit, openGa
             state = NativeModsUiState(
                 mods = model.mods,
                 loaded = model.loaded,
-                canRefresh = canConfirmImport && externalArchive == null,
-                canPlay = !model.busy && !model.pickingArchive,
+                canRefresh = canEdit,
+                canPlay = canEdit,
                 showProgress = model.busy && !model.refreshing,
                 refreshing = model.refreshing,
                 needsRestart = model.needsRestart,
                 thumbnailRevision = model.thumbnailRevision,
-                externalImportPending = externalArchive != null,
+                importPending = review != null,
             ),
             actions = NativeModsActions(
                 pickMod = pickMod,
