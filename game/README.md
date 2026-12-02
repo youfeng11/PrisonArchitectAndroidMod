@@ -20,9 +20,9 @@
 | Lua 接口兼容 | [mod_lua.c](native/mod_lua.c) |
 | 方案列表和研究页 | [program_list.c](native/program_list.c)、[desktop_research.c](native/desktop_research.c) |
 | 版本定义 | `profiles/v49.json`，Python 经 `patch_profile.py` 读取 |
-| Android 文件与模组操作 | [NativeModStore.java](../android/mod-manager/src/main/java/com/paradoxplaza/prisonarchitect/patools/NativeModStore.java)、同目录的 `ModArchive.java` 和 `MaterialDefinitionRepair.java` |
+| Android 文件与模组操作 | [NativeModStore.kt](../android/mod-manager/src/main/java/com/paradoxplaza/prisonarchitect/patools/NativeModStore.kt)、同目录的 `ModArchive.kt` 和 `MaterialDefinitionRepair.kt` |
 
-模组页是 `:mod-manager` 子工程。界面和安装逻辑位于 [android/mod-manager/src/main/java](../android/mod-manager/src/main/java/com/paradoxplaza/prisonarchitect/patools/)，存储回归用例位于该模块的 `src/test/java/`。
+模组页是 `:mod-manager` 子工程。界面和安装逻辑位于 [android/mod-manager/src/main/java](../android/mod-manager/src/main/java/com/paradoxplaza/prisonarchitect/patools/)，存储回归用例位于该模块的 `src/test/java/`。单独运行 `./gradlew.bat verifyModStore` 可用 Android 模块编译出的 Kotlin 类验证模组导入、覆盖和故障恢复。材料修复用例在独立的 64 MiB JVM 中运行，完整 `checkGame` 会执行这两组检查。
 
 - `NativeModsActivity` 处理生命周期、文件选择器和外部打开。
 - `NativeModsModel` 管理异步操作与状态，`NativeModsRoute` 连接状态和界面。
