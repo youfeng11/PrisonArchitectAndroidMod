@@ -12,7 +12,6 @@ import android.system.OsConstants;
 import com.youfeng.pa.tools.platform.gameobb.IObbInstaller;
 
 import java.io.File;
-import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -33,12 +32,6 @@ public final class ObbBridgeService extends Service {
         public synchronized ParcelFileDescriptor openGameObb() {
             enforceClient();
             try {
-                // Opening before first launch also prepares the bundled archive.
-                try (android.content.res.AssetFileDescriptor ignored = getAssets().openFd(EmbeddedObb.ASSET)) {
-                    // The offline build stores this asset without compression.
-                } catch (FileNotFoundException unbundledBuild) {
-                    return openArchive(new File(directory(), OBB_NAME));
-                }
                 return openArchive(EmbeddedObb.prepare(ObbBridgeService.this));
             } catch (IOException | ErrnoException e) {
                 throw failure(e);

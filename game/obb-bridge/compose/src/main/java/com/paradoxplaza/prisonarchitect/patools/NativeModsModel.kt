@@ -253,7 +253,6 @@ internal class NativeModsModel(private val context: Context) : ViewModel() {
                     NativeModStore.ModError.UNSUPPORTED_FORMAT -> R.string.mods_error_archive_format
                     NativeModStore.ModError.UNSUPPORTED_ENTRY -> R.string.mods_error_archive_entry
                     NativeModStore.ModError.ARCHIVE_UNAVAILABLE -> R.string.mods_error_archive_unavailable
-                    NativeModStore.ModError.DUPLICATE -> R.string.mods_error_duplicate
                 }
                 reportFailure(failure, resource, *failure.arguments)
             } catch (failure: IOException) {

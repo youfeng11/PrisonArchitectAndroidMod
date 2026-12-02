@@ -532,10 +532,9 @@ final class NativeModStore {
         UNSUPPORTED_FORMAT,
         UNSUPPORTED_ENTRY,
         ARCHIVE_UNAVAILABLE,
-        DUPLICATE,
     }
 
-    static class InvalidModException extends IOException {
+    static final class InvalidModException extends IOException {
         final ModError reason;
         final String[] arguments;
 
@@ -546,11 +545,11 @@ final class NativeModStore {
         }
     }
 
-    static final class DuplicateModException extends InvalidModException {
+    static final class DuplicateModException extends IOException {
         final String name;
 
         DuplicateModException(String name) {
-            super(ModError.DUPLICATE);
+            super(name);
             this.name = name;
         }
     }

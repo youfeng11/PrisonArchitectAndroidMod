@@ -63,5 +63,4 @@
     <string name="mods_error_archive_format">Unsupported mod archive. Use ZIP, RAR, 7z, TAR, TAR.GZ, TAR.BZ2 or TAR.XZ.</string>
     <string name="mods_error_archive_entry">Mod archives may contain only regular files and folders.</string>
     <string name="mods_error_archive_unavailable">The archive reader could not load on this device. Try importing the mod as a ZIP file.</string>
-    <string name="mods_error_duplicate">A mod with that name is already installed.</string>
 </resources>

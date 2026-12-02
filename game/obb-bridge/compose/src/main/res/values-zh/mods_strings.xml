@@ -63,5 +63,4 @@
     <string name="mods_error_archive_format">不支持此压缩格式。请选择 ZIP、RAR、7z、TAR、TAR.GZ、TAR.BZ2 或 TAR.XZ。</string>
     <string name="mods_error_archive_entry">模组压缩包只能包含普通文件和目录。</string>
     <string name="mods_error_archive_unavailable">此设备无法加载解压库。请尝试将模组转为 ZIP 后导入。</string>
-    <string name="mods_error_duplicate">已安装同名模组。</string>
 </resources>
