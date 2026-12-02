@@ -198,6 +198,12 @@ void read_mod_research_json(int location, const GameString *path, JsonValue *roo
     /* The stock loader assigns research IDs in JSON order starting at one.
      * ResearchSystem appends new definitions after these built-in IDs. */
     unsigned count = research_item_count();
+    /* Tablet JSON holds the stock prices. Existing research definitions may
+     * also be overridden by mods, even when no new nodes are appended. */
+    for (unsigned id = 1; id < count && id <= original_count; ++id) {
+        const ResearchItem *item = research_item(id);
+        if (item) set_int(json_index(records, id - 1), "cost", item->cost < 0 ? -item->cost : item->cost);
+    }
     if (count <= original_count + 1) return;
     ResearchPlacement *nodes = new_array(sizeof(*nodes) * count);
     for (unsigned id = 1; id < count; ++id) {

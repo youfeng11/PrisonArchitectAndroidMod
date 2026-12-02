@@ -1,4 +1,4 @@
-"""Run tablet research augmentation against the actual Manufactury definitions."""
+"""Run tablet research augmentation and price overrides against real mod definitions."""
 
 from argparse import ArgumentParser
 from copy import deepcopy
@@ -20,14 +20,17 @@ BASE, ARENA = 0x10000000, 0x20000000
 STACK, ROOT, PATH, HEAP = ARENA + 0x4000, ARENA + 0x5000, ARENA + 0x6000, ARENA + 0x10000
 
 
-def verify(apk, obb, mod):
+def verify(apk, obb, mod, overrides_mod=None):
     with ZipFile(apk) as archive:
         elf = ELFFile(BytesIO(archive.read(LIBRARY)))
     with ZipFile(obb) as archive:
         original = json.loads(archive.read('data/tablet/jsondata/bureaucracyResearch.json'))
     base_items = [data for kind, data in definitions(obb, 'data/research.txt') if kind == 'Research' and 'Name' in data]
     additions = [data for kind, data in definitions(mod, 'data/research.txt') if kind == 'Research']
-    assert len(base_items) == len(original['ResearchData']) == 35 and len(additions) == 2
+    assert len(base_items) == len(original['ResearchData']) == 35
+    assert additions and all('Name' in item for item in additions)
+    base_names = {item['Name'] for item in base_items}
+    assert not any(item['Name'] in base_names for item in additions), 'This fixture must add new research'
     all_items = [None, *base_items, *additions]
     ids = {item['Name']: i for i, item in enumerate(all_items) if item}
     arm = Uc(UC_ARCH_ARM, UC_MODE_ARM)
@@ -148,12 +151,16 @@ def verify(apk, obb, mod):
         assert arm.reg_read(UC_ARM_REG_PC) == BASE + MOD_RESEARCH_JSON_HOOK + 4
         assert arm.reg_read(UC_ARM_REG_SP) == STACK
 
-    def scenario(extra):
+    def scenario(extra, overrides=()):
         nonlocal heap, count, widget_id
         heap = HEAP
         cells.clear()
         construct(ROOT, deepcopy(original))
-        all_items[:] = [None, *base_items, *extra]
+        effective = {item['Name']: dict(item) for item in base_items}
+        for item in overrides:
+            effective[item['Name']].update(item)
+        stock = [effective[item['Name']] for item in base_items]
+        all_items[:] = [None, *stock, *extra]
         ids.clear(); ids.update({item['Name']: i for i, item in enumerate(all_items) if item})
         count = len(all_items)
         install_items()
@@ -161,7 +168,10 @@ def verify(apk, obb, mod):
         result = deepcopy(get(ROOT)['ResearchData'])
         base_count, scale = unpack('<If', arm.mem_read(BASE + RESEARCH_PLACEMENT_STATE, 8))
         assert base_count == 35 and 0 < scale <= 1
-        assert result[:35] == original['ResearchData'] and len(result) == count - 1
+        expected_stock = deepcopy(original['ResearchData'])
+        for node, item in zip(expected_stock, stock):
+            node['cost'] = abs(int(item.get('Cost', 0)))
+        assert result[:35] == expected_stock and len(result) == count - 1
         for i, (item, node) in enumerate(zip(extra, result[35:]), 35):
             assert node['research_name'] == 'research_' + item['Name']
             assert node['research_description'] == 'researchtooltip_' + item['Name']
@@ -189,21 +199,34 @@ def verify(apk, obb, mod):
         return result, scale
 
     baseline, scale = scenario(additions)
-    assert scale == 1, 'The real two-node mod should retain normal size'
+    if len(additions) <= 2:
+        assert scale == 1, 'Small real mod fixtures should retain normal size'
     reverse, scale = scenario(list(reversed(additions)))
     assert {n['research_name']: (n['xpos'], n['ypos']) for n in baseline[35:]} == {n['research_name']: (n['xpos'], n['ypos']) for n in reverse[35:]}
     scenario([])
+    scenario([], [{'Name': 'Legal', 'Cost': '-1234'}])
+    scenario(additions, [{'Name': 'Security', 'Cost': '750'}])
+    if overrides_mod:
+        overrides = [item for kind, item in definitions(overrides_mod, 'data/research.txt')
+                     if kind == 'Research' and item.get('Name') in base_names]
+        assert overrides and any(int(item.get('Cost', 0)) != int(effective.get('Cost', 0))
+                                 for item in overrides for effective in base_items
+                                 if item['Name'] == effective['Name'])
+        scenario([], overrides)
     _, wide_scale = scenario([{'Name': f'Wide{i}', 'Requires': 'PrisonLabour', 'Cost': '-100'} for i in range(60)])
     assert wide_scale < 1
     chain = [{'Name': f'CrossMod{i}', 'Requires': f'CrossMod{i + 1}', 'Cost': '200'} for i in range(30)]
     chain[-1]['Requires'] = 'PrisonLabour'
     scenario(chain)
     scenario([{'Name': 'CycleA', 'Requires': 'CycleB', 'Cost': '10'}, {'Name': 'CycleB', 'Requires': 'CycleA', 'Cost': '10'}])
-    print(f'Original research unchanged; Manufactury, forward parents, 60 siblings ({wide_scale:.0%} size), cross-mod chains, cycles, stable IDs and new-widget-only scaling verified.')
+    print(f'{mod}: stock positions and metadata preserved, effective prices synchronized, '
+          f'{len(additions)} real additions, forward parents, 60 siblings ({wide_scale:.0%} size), '
+          'cross-mod chains, cycles, stable IDs and new-widget-only scaling verified.')
 
 
 if __name__ == '__main__':
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('apk'); parser.add_argument('obb'); parser.add_argument('mod')
+    parser.add_argument('--overrides')
     args = parser.parse_args()
-    verify(args.apk, args.obb, args.mod)
+    verify(args.apk, args.obb, args.mod, args.overrides)
