@@ -10,7 +10,7 @@
 | ELF、ARM 指令与 NDK 构建 | `NativePatcher`、`Binary`、`V49Profile` |
 | APK、资源表与 Manifest | `ApkBuilder`、`ResourceTables`、`ManifestPatcher` |
 | 离线 DEX 处理 | `OfflineDex` |
-| 回归编排 | `GameChecks`，调用本目录的 `verify_*.py` |
+| 回归编排 | `GameChecks` 调用 [checks/](checks/) 中的验证入口；`verifyModStore` 执行 JVM 存储回归 |
 | 引擎挂钩与共享 ARMv7 数据布局 | [hooks.S](native/hooks.S)、[engine.h](native/engine.h) |
 | 启用顺序、路径解析与资源读取 | [mod_files.c](native/mod_files.c) |
 | 语言、字体与音效 | [mod_languages.c](native/mod_languages.c)、[mod_sounds.c](native/mod_sounds.c) |
@@ -19,7 +19,7 @@
 | 工具栏与应急图标 | [toolbar_icons.c](native/toolbar_icons.c) |
 | Lua 接口兼容 | [mod_lua.c](native/mod_lua.c) |
 | 方案列表和研究页 | [program_list.c](native/program_list.c)、[desktop_research.c](native/desktop_research.c) |
-| 版本定义 | `profiles/v49.json`，Python 经 `patch_profile.py` 读取 |
+| 版本定义 | [profiles/v49.json](profiles/v49.json)，Python 回归经 [patch_profile.py](checks/patch_profile.py) 读取 |
 | Android 文件与模组操作 | [NativeModStore.kt](../android/mod-manager/src/main/java/com/paradoxplaza/prisonarchitect/patools/NativeModStore.kt)、同目录的 `ModArchive.kt` 和 `MaterialDefinitionRepair.kt` |
 
 模组页是 `:mod-manager` 子工程。界面和安装逻辑位于 [android/mod-manager/src/main/java](../android/mod-manager/src/main/java/com/paradoxplaza/prisonarchitect/patools/)，存储回归用例位于该模块的 `src/test/java/`。单独运行 `./gradlew.bat verifyModStore` 可用 Android 模块编译出的 Kotlin 类验证模组导入、覆盖和故障恢复。材料修复用例在独立的 64 MiB JVM 中运行，完整 `checkGame` 会执行这两组检查。
@@ -30,6 +30,8 @@
 - `NativeModCard`、`NativeModsDialogs`、`ModThumbnail` 绘制卡片、弹窗和缩略图。
 
 原生补丁位于 `game/native/`。新增功能时，将 C 文件直接放在该目录，构建器按文件名排序编译，并将生成的对象一起链接。共享头文件也参与 Gradle 增量检查。需要接入新的引擎调用点时，在 `profiles/v49.json` 登记原指令和目标符号；需要转交寄存器参数时，在 `native/hooks.S` 加入对应入口。
+
+模组加载的回归入口是 [verify_native_mod_scan.py](checks/verify_native_mod_scan.py)，路径、资源、语言、声音和定义合并的场景在 [mod_loading/](checks/mod_loading/) 中。多个检查共用的模组数据解析、坐标和像素计算位于 [support/](checks/support/)。
 
 ## 工具与构建参数
 
@@ -127,7 +129,7 @@ v49 原生 `ObjectId(index, unique)` 的内存布局是唯一编号在前、索�
 本地 Manufactury 4.0 样本还有两处引用笔误：补助父名称 `Grant_M4_Cotton_Production` 应为 `Grant_M4_CottonProduction`，作物回调中的任务名 `M4_RemoveStruckGardenPlant` 应为 `M4_RemoveStruckCottonPlant`。可生成单独的修正版，保留原 ZIP 和所有贴图：
 
 ```text
-python game/build_manufactury_update.py fixtures/mods/mods_Manufactury_4_0.zip build/mods_Manufactury_4_0_compatible.zip
+python game/tools/build_manufactury_update.py fixtures/mods/mods_Manufactury_4_0.zip build/mods_Manufactury_4_0_compatible.zip
 ```
 
 `sprites.png` 高度不必是 32 的倍数。打包器把占位矩形补齐到整格，并按原生 Blit 的底边对齐方式放置 PNG；顶部的空行参与精灵坐标。例如劳动者的 300 像素图集占 320 像素高，顶部保留 20 像素，避免截断头部或取到相邻变体。

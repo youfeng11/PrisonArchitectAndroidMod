@@ -7,7 +7,7 @@ from elftools.elf.elffile import ELFFile
 from unicorn import Uc,UC_ARCH_ARM,UC_MODE_ARM,UC_HOOK_CODE
 from unicorn.arm_const import *
 import math,struct
-root = Path(__file__).resolve().parents[1]
+root = Path(__file__).resolve().parents[2]
 parser = ArgumentParser(description="Read the sprite UV rectangles from Prison Architect Mobile 2.0.9.")
 parser.add_argument("--apk", type=Path, default=root / "com.paradoxplaza.prisonarchitect.apk")
 parser.add_argument("--obb", type=Path, default=root / "com.paradoxplaza.prisonarchitect" / "main.49.com.paradoxplaza.prisonarchitect.obb")

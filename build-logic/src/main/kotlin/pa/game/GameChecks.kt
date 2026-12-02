@@ -22,7 +22,7 @@ internal class GameChecks(private val root: File, sdk: File, private val python:
         }
         val checks = linkedMapOf("APK signature" to listOf(tools.android("apksigner", true).path, "verify", apk.path))
         fun add(name: String, script: String, vararg args: String) {
-            checks[name] = listOf(python, root.resolve("game/$script").path) + args
+            checks[name] = listOf(python, root.resolve("game/checks/$script").path) + args
         }
         val scan = mutableListOf(apk.path)
         if (mode == "smoke") scan += "--no-mod-fixtures" else scan += listOf("--obb", obb.path)

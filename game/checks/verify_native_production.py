@@ -2,7 +2,7 @@
 
 from argparse import ArgumentParser
 from io import BytesIO
-from pathlib import Path
+from support.paths import PROJECT_ROOT
 from struct import pack, unpack
 from zipfile import ZipFile
 
@@ -14,6 +14,7 @@ from unicorn.arm_const import (
     UC_ARM_REG_R4, UC_ARM_REG_R5, UC_ARM_REG_R7, UC_ARM_REG_R8, UC_ARM_REG_R10, UC_ARM_REG_R11, UC_ARM_REG_CPSR,
 )
 
+from support.game_data import definitions
 from patch_profile import (
     FAST_LIST_INSERT, FEMALE_NEEDS_PATHS_HOOK, LIBRARY, NATIVE_ATLAS_IMPORTS, NEEDS_MISSING_FILE_BRANCH, NEEDS_PATHS_HOOK,
     PROCESSOR_RULE_HOOK, PRODUCTION_LOAD_HOOK, PRODUCTION_OVERLAY,
@@ -34,25 +35,6 @@ PROCESSORS_FILE = "data/processors.txt"
 STANDALONE_FILE = "/mods/standalone/data/processors.txt"
 OVERRIDE_PROCESSORS = "/mods/test/data/processors.txt"
 MATCH_FIELDS = ("Rule", "Material", "Container", "Room", "StackInRoom", "Distribution", "MinSlotId", "MaxSlotId", "Condition")
-
-
-def definitions(archive, name):
-    kind = None
-    depth = 0
-    with ZipFile(archive) as zip_file:
-        lines = zip_file.read(next(p for p in zip_file.namelist() if p.endswith(name))).decode().splitlines()
-    for line in lines:
-        fields = line.split(None, 1)
-        if fields and fields[0] == "BEGIN":
-            if not depth:
-                kind, entries = fields[1].strip(), {}
-            depth += 1
-        elif fields and fields[0] == "END":
-            depth -= 1
-            if not depth:
-                yield kind, entries
-        elif depth == 1 and len(fields) == 2:
-            entries[fields[0]] = fields[1].strip()
 
 
 def verify(apk, obb, mod):
@@ -285,7 +267,7 @@ def verify(apk, obb, mod):
         common, female = "data/needs.txt", "data/needs-female.txt"
         assert any(kind == "Need" and fields.get("Name") == "Comfort" for kind, fields in definitions(obb, common))
         assert any(kind == "Need" for kind, _ in definitions(obb, female))
-        office_chair = Path(__file__).resolve().parents[1] / "fixtures/mods/mods_Office_Chair.zip"
+        office_chair = PROJECT_ROOT / "fixtures/mods/mods_Office_Chair.zip"
         (kind, provider), = definitions(office_chair, common)
         assert (kind, provider["Object"], provider["PrimaryNeed"]) == ("Provider", "OfficeChair", "Comfort")
         layer_files = [{common}, {common, female}]

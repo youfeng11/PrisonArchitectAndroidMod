@@ -127,7 +127,7 @@ class GameBuildPlugin : Plugin<Project> {
                 root.resolve("build").mkdirs()
                 val tools = Toolchain(root, sdkDir)
                 logger.lifecycle(tools.run(gameProperty("python", if (tools.windows) "python" else "python3"),
-                    root.resolve("game/generate_native_regions.py"), "--apk", source, "--obb", obbFile))
+                    root.resolve("game/tools/generate_native_regions.py"), "--apk", source, "--obb", obbFile))
             }
         }
         tasks.register("installGame") {

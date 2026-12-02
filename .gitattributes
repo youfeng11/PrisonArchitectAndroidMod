@@ -1,5 +1,6 @@
 * text=auto eol=lf
 /gradlew.bat text eol=crlf
 
-# Exclude game regression scripts from the GitHub language breakdown.
-/game/verify_*.py -linguist-detectable
+# Exclude regression scenarios and their helpers, retaining the v49 profile reader.
+/game/checks/** -linguist-detectable
+/game/checks/patch_profile.py !linguist-detectable

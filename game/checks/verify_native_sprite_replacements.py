@@ -5,6 +5,7 @@ import re
 from argparse import ArgumentParser
 from io import BytesIO
 from pathlib import Path
+from support.paths import PROJECT_ROOT
 from struct import pack, unpack, unpack_from
 from zipfile import ZipFile
 from zlib import decompress
@@ -17,13 +18,13 @@ from unicorn.arm_const import (
     UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3, UC_ARM_REG_R6, UC_ARM_REG_R7, UC_ARM_REG_R10, UC_ARM_REG_SP,
 )
 
+from support.pixel_format import rgba4444
 from patch_profile import (
     CALLOUT_ICON_HOOK, CALLOUT_LABEL_HOOK, LIBRARY, LOAD_HOOK, LOAD_SPRITE_BANK, MATERIAL_SPRITE_HOOKS,
     NATIVE_ATLAS_IMPORTS, NATIVE_PREVIEW_HOOKS, SPRITE_REPLACEMENT_IMPORTS, SPRITE_ROOT_COMPARE_HOOKS,
     SQUAD_DRAWABLE_HOOK, SQUAD_ICON_NAME_HOOK, TOOLBAR_ICON_HOOK, branch,
 )
 
-ROOT = Path(__file__).resolve().parents[1]
 BASE = 0x10000000
 ARENA = 0x20000000
 STACK = ARENA + 0x2000
@@ -40,32 +41,6 @@ CALLOUT, CALLOUT_NAME, CALLOUT_BLOCK, CALLOUT_FRAME, MATERIALS, LANGUAGE, TRANSL
 INTERFACE_NAMES = ARENA + 0x1B000
 SPRITE_RECORDS, SPRITE_POINTERS, PRESENT, HEAP = (ARENA + offset for offset in (0x20000, 0x30000, 0x31000, 0x40000))
 PREFIX = "data/sprite_replacement/default/default_"
-
-
-BAYER_8 = (
-    (0, 48, 12, 60, 3, 51, 15, 63),
-    (32, 16, 44, 28, 35, 19, 47, 31),
-    (8, 56, 4, 52, 11, 59, 7, 55),
-    (40, 24, 36, 20, 43, 27, 39, 23),
-    (2, 50, 14, 62, 1, 49, 13, 61),
-    (34, 18, 46, 30, 33, 17, 45, 29),
-    (10, 58, 6, 54, 9, 57, 5, 53),
-    (42, 26, 38, 22, 41, 25, 37, 21),
-)
-
-
-def rgba4444(pixels, width=1, *, x=0, top=0):
-    """Reference conversion for bottom-first native bitmap rows."""
-    output = bytearray(len(pixels) // 2)
-    height = len(pixels) // (width * 4)
-    for i, (r, g, b, a) in enumerate(zip(*[iter(pixels)] * 4)):
-        row, column = divmod(i, width)
-        bias = (BAYER_8[(top + height - 1 - row) % 8][(x + column) % 8] * 17 + 8) // 64
-        color = 0 if (r, g, b) == (255, 0, 255) or a < 9 else (
-            ((r + bias) // 17) << 12 | ((g + bias) // 17) << 8 |
-            ((b + bias) // 17) << 4 | ((a + 8) // 17))
-        output[i * 2:i * 2 + 2] = pack("<H", color)
-    return output
 
 
 def verify(apk, obb, mod, variants):
@@ -97,7 +72,7 @@ def verify(apk, obb, mod, variants):
                for match in re.finditer(r'BEGIN "\[i (\d+)\]"\s+Name ("[^"]+"|\S+)\s+x (\d+)\s+y (\d+)'
                                         r'\s+w (\d+)\s+h (\d+)\s+RotateType (\d+)', stock_bank.split("BEGIN Markers")[0])}
     regions = {}
-    for line in (ROOT / "fixtures/native/native-regions.tsv").read_text(encoding="utf-8").splitlines():
+    for line in (PROJECT_ROOT / "fixtures/native/native-regions.tsv").read_text(encoding="utf-8").splitlines():
         _, name, rects = line.split("\t")
         regions[name] = [tuple(map(int, rect.split(","))) for rect in rects.split(";")]
 
@@ -542,7 +517,7 @@ def verify(apk, obb, mod, variants):
 
     if word(BASE + TOOLBAR_ICON_HOOK) != branch(TOOLBAR_ICON_HOOK, SPRITE_REPLACEMENT_IMPORTS["copy_game_string"], True):
         inline_key = "ToolbarSprite"
-        with ZipFile(ROOT / "fixtures/mods/mods_Office_Chair.zip") as archive:
+        with ZipFile(PROJECT_ROOT / "fixtures/mods/mods_Office_Chair.zip") as archive:
             materials = archive.read("data/materials.txt").decode()
         toolbar = materials.split("BEGIN ToolbarSprite", 1)[1].split("END", 1)[0]
         coordinates = {field: float(value) for field, value in re.findall(r"(?m)^\s*([xywh])\s+(\S+)", toolbar)}
@@ -568,7 +543,7 @@ if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("apk", type=Path)
     args = parser.parse_args()
-    obb = ROOT / "com.paradoxplaza.prisonarchitect/main.49.com.paradoxplaza.prisonarchitect.obb"
-    verify(args.apk, obb, ROOT / "fixtures/mods/mods_Additional_Guard_Sprites.zip", {})
-    verify(args.apk, obb, ROOT / "fixtures/mods/mods_2010s_Chinese_style_Prison_Mod.zip",
+    obb = PROJECT_ROOT / "com.paradoxplaza.prisonarchitect/main.49.com.paradoxplaza.prisonarchitect.obb"
+    verify(args.apk, obb, PROJECT_ROOT / "fixtures/mods/mods_Additional_Guard_Sprites.zip", {})
+    verify(args.apk, obb, PROJECT_ROOT / "fixtures/mods/mods_2010s_Chinese_style_Prison_Mod.zip",
            dict.fromkeys(("ArmedGuard", "DogHandler", "Guard", "Prisoner", "Sniper"), 4))

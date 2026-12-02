@@ -30,7 +30,8 @@ python -m pip install -r requirements.txt
 | `game/profiles/` | 构建和 ARM 回归共享的 v49 补丁定义 |
 | [game/native/](game/native/) | 按功能组织的游戏运行时补丁与 ARM 汇编入口 |
 | `game/obb-bridge/` | 内置 OBB 初始化、签名权限服务与 AIDL |
-| `game/*.py` | ARM 回归、模组样本验证与辅助工具 |
+| [game/checks/](game/checks/) | APK、ARM 补丁与模组样本的回归验证 |
+| [game/tools/](game/tools/) | 生成原生精灵坐标与修复上游模组的工具 |
 | `android/mod-manager/` | 游戏内模组管理页与模组安装存储 |
 | [fixtures/mods/](fixtures/mods/) | 本地回归样本的准备说明 |
 

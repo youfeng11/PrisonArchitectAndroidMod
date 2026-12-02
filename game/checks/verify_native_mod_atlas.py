@@ -22,8 +22,8 @@ from patch_profile import (
     GRANT_ICON_HOOK, LIBRARY, MATERIAL_DUPLICATE_BRANCHES, MENU_ATLAS_HOOK, NATIVE_ATLAS_IMPORTS, NATIVE_ATLAS_STATE,
     SPRITE_REPLACEMENT_IMPORTS,
 )
-from verify_composite_resize import read_coordinates
-from verify_native_sprite_replacements import rgba4444
+from support.atlas_coordinates import read_coordinates
+from support.pixel_format import rgba4444
 
 
 BASE = 0x10000000

@@ -5,7 +5,6 @@ from io import BytesIO
 from pathlib import Path
 from struct import pack, unpack
 from zipfile import ZipFile
-import re
 
 from elftools.elf.elffile import ELFFile
 from unicorn import UC_ARCH_ARM, UC_HOOK_CODE, UC_MODE_ARM, Uc
@@ -14,31 +13,13 @@ from unicorn.arm_const import (
     UC_ARM_REG_R2, UC_ARM_REG_R4, UC_ARM_REG_R5, UC_ARM_REG_R6, UC_ARM_REG_SP,
 )
 
+from patch_profile import LIBRARY
+from support.game_data import sprites
+
 
 ARENA = 0x02000000
 STOP = ARENA + 0x100
 ORIGINAL_COUNT = 734
-LIBRARY = "lib/armeabi-v7a/libmain.so"
-SPRITE = re.compile(
-    r'BEGIN "\[i (\d+)\]"\s+Name ("[^"]+"|\S+)\s+x (\d+)\s+y (\d+)\s+w (\d+)\s+h (\d+)'
-    r'\s+RotateType (\d+)(?:\s+TopAligned (true|false))?'
-)
-
-
-def sprites(obb):
-    with ZipFile(obb) as archive:
-        bank = archive.read("data/objects.spritebank").decode().split("BEGIN Markers", 1)[0]
-        records = [
-            (int(index), name.strip('"'), (*map(int, (x, y, w, h, rotation)), aligned == "true"))
-            for index, name, x, y, w, h, rotation, aligned in SPRITE.findall(bank)
-        ]
-        materials = archive.read("data/materials.txt").decode()
-        objects = {}
-        for block in re.findall(r"(?ms)^BEGIN (?:Object|Equipment)[ \t]*\r?\n.*?^END\b", materials):
-            fields = dict(re.findall(r"(?m)^\s*(Name|Sprite|SpriteVariants)\s+(\S+)", block))
-            if fields.get("Sprite", "").startswith("PAToolsMod_"):
-                objects[fields["Name"]] = (fields["Sprite"], int(fields.get("SpriteVariants", 1)))
-        return records, objects
 
 
 def verify(apk, records, bindings, vanilla=False):

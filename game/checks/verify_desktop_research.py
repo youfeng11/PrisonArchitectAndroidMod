@@ -11,7 +11,7 @@ from unicorn.arm_const import (
     UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3, UC_ARM_REG_R5, UC_ARM_REG_R10,
     UC_ARM_REG_SP, UC_ARM_REG_LR, UC_ARM_REG_PC, UC_ARM_REG_C1_C0_2, UC_ARM_REG_FPEXC,
 )
-from verify_native_production import definitions
+from support.game_data import definitions
 from patch_profile import (LIBRARY, DESKTOP_RESEARCH_OPEN, DESKTOP_RESEARCH_OPEN_HOOK,
                            DESKTOP_RESEARCH_CANVAS_HOOK, DESKTOP_RESEARCH_COMPONENT_HOOK,
                            DESKTOP_RESEARCH_UPDATE_HOOK, DESKTOP_RESEARCH_RENDER_HOOKS,

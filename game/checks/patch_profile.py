@@ -1,6 +1,6 @@
 """Shared v49 patch definitions used by the ARM regression checks."""
 import json
-from pathlib import Path
+from support.paths import PROJECT_ROOT
 
 def _decode(value):
     if isinstance(value, str) and value.startswith("0x"):
@@ -11,7 +11,7 @@ def _decode(value):
         return {key: _decode(item) for key, item in value.items()}
     return value
 
-_profile = json.loads(Path(__file__).with_name("profiles").joinpath("v49.json").read_text(encoding="utf-8"))
+_profile = json.loads((PROJECT_ROOT / "game/profiles/v49.json").read_text(encoding="utf-8"))
 for _name, _value in _profile["constants"].items():
     globals()[_name] = _decode(_value)
 

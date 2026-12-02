@@ -1,8 +1,6 @@
-"""Exercise v49's composite LoadImage call and UV mapping on the ARM engine."""
+"""Execute the v49 sprite bank on a fixture texture to obtain its UV rectangles."""
 
-from argparse import ArgumentParser
 from io import BytesIO
-from math import isclose
 from struct import pack, unpack
 from zipfile import ZipFile
 
@@ -13,7 +11,7 @@ from unicorn.arm_const import (
     UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3, UC_ARM_REG_SP,
 )
 
-from verify_registered_sprite_apk import LIBRARY, sprites
+from patch_profile import LIBRARY
 
 
 ARENA = 0x02000000
@@ -69,34 +67,3 @@ def read_coordinates(apk, width, height, rectangles):
         u, v, du, dv = unpack("<4f", arm.mem_read(output, 16))
         result.append((u * width, (1 - v) * height, du * width, -dv * height))
     return result
-
-
-def main():
-    parser = ArgumentParser(description=__doc__)
-    parser.add_argument("previous_apk")
-    parser.add_argument("fixed_apk")
-    parser.add_argument("expanded_obb")
-    args = parser.parse_args()
-    bank, bindings = sprites(args.expanded_obb)
-    with ZipFile(args.expanded_obb) as archive, archive.open("data/tablet/composite.csimage") as texture:
-        _, _, width, height = unpack("<4I", texture.read(16))
-    assert width != height
-    rectangles = [coords[:4] for _, _, coords in bank]
-    square_before = read_coordinates(args.previous_apk, 4096, 4096, rectangles[:734])
-    assert square_before == read_coordinates(args.fixed_apk, 4096, 4096, rectangles[:734])
-    expected = [(x * 32 + .5, y * 32 + .5, w * 32 - 1, h * 32 - 1) for x, y, w, h in rectangles]
-
-    def matches(actual, wanted):
-        return all(isclose(a, b, abs_tol=.001) for a, b in zip(actual, wanted))
-
-    broken = read_coordinates(args.previous_apk, width, height, rectangles)
-    assert any(not matches(a, b) for a, b in zip(broken[:734], expected[:734]))
-    fixed = read_coordinates(args.fixed_apk, width, height, rectangles)
-    for (index, name, _), actual, wanted in zip(bank, fixed, expected):
-        assert matches(actual, wanted), (index, name, actual, wanted)
-    print(f"{width}x{height}: reproduced wrong stock UVs on old APK; fixed APK maps all {len(bank)} entries correctly.")
-    print(f"4096x4096: all 734 stock UV rectangles unchanged. Expanded archive binds {len(bindings)} objects.")
-
-
-if __name__ == "__main__":
-    main()

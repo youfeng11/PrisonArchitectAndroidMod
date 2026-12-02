@@ -21,4 +21,4 @@
 
 没有这些样本时，可运行 `./gradlew.bat buildGame checkGame "-Pgame.checks=smoke"` 检查构建。
 
-`mods_2010s_Chinese_style_Prison_Mod.zip` 的 `data/materials.txt` 在同一个 Sprite 里重复写了四次 `BEGIN Sprite`。导入回归使用上游原包，检查重复声明是否合并、后续的 `ArmedGuard` 和 `Guard` 定义是否保留。`game/build_chinese_style_update.py` 可单独生成带材料修复和中英文标语名称的 ZIP。
+`mods_2010s_Chinese_style_Prison_Mod.zip` 的 `data/materials.txt` 在同一个 Sprite 里重复写了四次 `BEGIN Sprite`。导入回归使用上游原包，检查重复声明是否合并、后续的 `ArmedGuard` 和 `Guard` 定义是否保留。`game/tools/build_chinese_style_update.py` 可单独生成带材料修复和中英文标语名称的 ZIP。
