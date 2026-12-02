@@ -195,6 +195,47 @@ add_sized_research_widget_hook:
     mov r2, r10                @ v49 LoadResearchFromJson's current element
     b add_sized_research_widget
 
+.global resize_desktop_research_canvas_hook
+resize_desktop_research_canvas_hook:
+    mov r3, r5                @ ResearchWindow::RenderCanvas's current window
+    b resize_desktop_research_canvas
+
+.macro desktop_global name, slot
+.global \name
+\name:
+    adr r0, .L\name\()_offset
+    ldr r1, [r0]
+    add r0, r0, r1
+    ldr r0, [r0]
+    bx lr
+.L\name\()_offset: .word \slot - .L\name\()_offset
+.endm
+desktop_global desktop_dialog_manager, desktop_dialog_manager_slot
+desktop_global desktop_window_manager, desktop_window_manager_slot
+desktop_global desktop_game_app, desktop_game_app_slot
+
+.global desktop_research_controls
+.global keep_research_tooltip_visible_hook
+keep_research_tooltip_visible_hook:
+    push {r4, lr}
+    mov r0, r10             @ ShowPopup keeps the RichTextPopup in r10.
+    bl keep_research_tooltip_visible
+    pop {r4, lr}
+    ldrb r0, [sp, #0xa8]   @ displaced load in the common cleanup path
+    bx lr
+
+desktop_research_controls:
+    adr r0, .Ldesktop_controls
+    ldr r1, [r0]
+    add r0, r0, r1
+    bx lr
+.Ldesktop_controls: .word desktop_research_controls_data - .Ldesktop_controls
+
+.global desktop_mobile_hide_original
+desktop_mobile_hide_original:
+    push {r4, r5, r6, r10, fp, lr} @ displaced BureaucracyScreen::Hide prologue
+    b desktop_mobile_hide_continue
+
 .global construct_default_staff_hook
 construct_default_staff_hook:
     mov r0, r4

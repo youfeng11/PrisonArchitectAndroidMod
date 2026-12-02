@@ -369,6 +369,43 @@
       "luaL_register": "0x3d0760",
       "cancel_work_job": "0x3cb000"
     },
+    "DESKTOP_RESEARCH_OPEN_HOOK": "0x5e33c0",
+    "DESKTOP_RESEARCH_OPEN": "0x7e8958",
+    "DESKTOP_RESEARCH_CANVAS_HOOK": "0x81c248",
+    "DESKTOP_RESEARCH_COMPONENT_HOOK": "0x81c0a0",
+    "DESKTOP_RESEARCH_TOOLTIP_HOOKS": ["0x81fb18", "0x8202c4"],
+    "DESKTOP_RESEARCH_TOOLTIP_POSITION_HOOK": "0x8203dc",
+    "DESKTOP_RESEARCH_UPDATE_HOOK": "0x7432d4",
+    "DESKTOP_RESEARCH_RENDER_HOOKS": ["0x744fa0", "0x745030"],
+    "DESKTOP_RESEARCH_TOUCH_HOOKS": ["0x743100", "0x7aeddc"],
+    "DESKTOP_RESEARCH_ENABLE_TOUCH_HOOK": "0x744fc8",
+    "DESKTOP_RESEARCH_HIDE_HOOK": "0x4621b0",
+    "DESKTOP_RESEARCH_CLOSE_HOOK": "0x820ab8",
+    "DESKTOP_RESEARCH_IMPORTS": {
+      "desktop_widget_centre": "0x704afc",
+      "desktop_widget_size": "0x3ac0e8",
+      "original_popup_lines": "0xb0e984",
+      "original_popup_line": "0xb0e630",
+      "original_popup_blank": "0xb0e3f0",
+      "original_popup_style": "0xb0f7b4",
+      "original_text_part_width": "0xb29974",
+      "desktop_dialog_render": "0xb0265c",
+      "desktop_close_window_id": "0xaffc04",
+      "desktop_widget_enabled": "0x7001a0",
+      "desktop_window_id": "0xaff498",
+      "desktop_select_mode": "0x3b1bcc",
+      "original_dialog_render_event": "0x3b14ac",
+      "close_research_tooltip": "0xb0f924",
+      "original_canvas_size": "0xb056a0",
+      "desktop_open_research": "0x7e8958",
+      "desktop_mobile_show": "0x462a30",
+      "desktop_touch_consumption": "0x742e64",
+      "desktop_enable_touch": "0x4c299c",
+      "desktop_widget_draw": "0x705cd0",
+      "desktop_widget_visible": "0x700220",
+      "desktop_widget_input": "0x700240",
+      "desktop_widget_children": "0x70273c"
+    },
     "MOD_RESEARCH_JSON_HOOK": "0x461da0",
     "MOD_RESEARCH_IMPORTS": {
       "json_construct": "0xb9c770",
@@ -397,6 +434,8 @@
     },
     "RESEARCH_PLACEMENT_STATE": "0xf7a71c",
     "RESEARCH_PLACEMENT_STATE_SIZE": "0x8",
+    "DESKTOP_RESEARCH_CONTROLS_STATE": "0xf7a724",
+    "DESKTOP_RESEARCH_CONTROLS_STATE_SIZE": "0x8",
     "RESEARCH_WIDGET_ATTACH_HOOK": "0x462030",
     "RESEARCH_PLACEMENT_IMPORTS": {
       "original_add_research_widget": "0x701820",
@@ -405,6 +444,38 @@
     }
   },
   "linkSymbols": {
+    "desktop_window_manager_slot": "0xf77258",
+    "desktop_widget_centre": "0x704afc",
+    "desktop_widget_size": "0x3ac0e8",
+    "original_popup_lines": "0xb0e984",
+    "original_popup_line": "0xb0e630",
+    "original_popup_blank": "0xb0e3f0",
+    "original_popup_style": "0xb0f7b4",
+    "original_text_part_width": "0xb29974",
+    "desktop_open_research": "0x7e8958",
+    "desktop_mobile_show": "0x462a30",
+    "desktop_touch_consumption": "0x742e64",
+    "desktop_enable_touch": "0x4c299c",
+    "desktop_widget_draw": "0x705cd0",
+    "desktop_widget_visible": "0x700220",
+    "desktop_widget_input": "0x700240",
+    "desktop_widget_children": "0x70273c",
+    "desktop_research_controls_data": "0xf7a724",
+    "desktop_mobile_hide_continue": "0x4621b4",
+
+    "desktop_dialog_render": "0xb0265c",
+    "desktop_close_window_id": "0xaffc04",
+
+    "desktop_dialog_manager_slot": "0xf765b0",
+    "desktop_game_app_slot": "0xef21f0",
+    "desktop_widget_enabled": "0x7001a0",
+    "desktop_window_id": "0xaff498",
+    "desktop_select_mode": "0x3b1bcc",
+
+    "original_dialog_render_event": "0x3b14ac",
+    "close_research_tooltip": "0xb0f924",
+
+    "original_canvas_size": "0xb056a0",
     "read_materials": "0x3d4cf0",
     "fast_list_insert": "0x3c92c0",
     "atlas_root_continue": "0x8d3dd0",
@@ -1253,6 +1324,104 @@
       "expected": "0xebfd2811",
       "target": "add_sized_research_widget_hook",
       "link": true,
+      "condition": 14
+    },
+    {
+      "address": "0x5e33c0",
+      "expected": "0xeaf76e78",
+      "target": "open_desktop_research",
+      "link": false,
+      "condition": 14
+    },
+    {
+      "address": "0x81c248",
+      "expected": "0xebeec301",
+      "target": "resize_desktop_research_canvas_hook",
+      "link": true,
+      "condition": 14
+    },
+    {
+      "address": "0x8203dc",
+      "expected": "0xe5dd00a8",
+      "target": "keep_research_tooltip_visible_hook",
+      "link": true,
+      "condition": 14
+    },
+    {
+      "address": "0x81fb18",
+      "expected": "0xebeeac7b",
+      "target": "add_research_tooltip_lines",
+      "link": true,
+      "condition": 14
+    },
+    {
+      "address": "0x8202c4",
+      "expected": "0xebeeaa90",
+      "target": "add_research_tooltip_lines",
+      "link": true,
+      "condition": 14
+    },
+    {
+      "address": "0x81c0a0",
+      "expected": "0xebee5501",
+      "target": "render_mobile_research_component",
+      "link": true,
+      "condition": 14
+    },
+    {
+      "address": "0x7432d4",
+      "expected": "0xebf1a67d",
+      "target": "desktop_research_update_enabled",
+      "link": true,
+      "condition": 14
+    },
+    {
+      "address": "0x744fa0",
+      "expected": "0xebf20ffa",
+      "target": "render_desktop_research_dialogs",
+      "link": true,
+      "condition": 14
+    },
+    {
+      "address": "0x745030",
+      "expected": "0xebf20fd6",
+      "target": "render_desktop_research_dialogs",
+      "link": true,
+      "condition": 14
+    },
+    {
+      "address": "0x820ab8",
+      "expected": "0xebee308a",
+      "target": "close_desktop_research_request",
+      "link": true,
+      "condition": 14
+    },
+    {
+      "address": "0x743100",
+      "expected": "0xebf216fa",
+      "target": "consume_desktop_research_touch",
+      "link": true,
+      "condition": 14
+    },
+    {
+      "address": "0x7aeddc",
+      "expected": "0xebf067c3",
+      "target": "consume_desktop_research_touch",
+      "link": true,
+      "condition": 14
+    },
+    {
+      "address": "0x744fc8",
+      "expected": "0xebf20ff3",
+      "target": "enable_desktop_research_touch",
+      "link": true,
+      "condition": 14
+    },
+    {
+      "address": "0x4621b0",
+      "expected": "0xe92d4c70",
+      "target": "hide_mobile_research",
+      "link": false,
       "condition": 14
     }
   ],
