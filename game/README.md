@@ -31,7 +31,7 @@
 
 原生补丁位于 `game/native/`。新增功能时，将 C 文件直接放在该目录，构建器按文件名排序编译，并将生成的对象一起链接。共享头文件也参与 Gradle 增量检查。需要接入新的引擎调用点时，在 `profiles/v49.json` 登记原指令和目标符号；需要转交寄存器参数时，在 `native/hooks.S` 加入对应入口。
 
-模组加载的回归入口是 [verify_native_mod_scan.py](checks/verify_native_mod_scan.py)，路径、资源、语言、声音和定义合并的场景在 [mod_loading/](checks/mod_loading/) 中。多个检查共用的模组数据解析、坐标和像素计算位于 [support/](checks/support/)。
+模组加载的回归入口是 [verify_native_mod_scan.py](checks/verify_native_mod_scan.py)，路径、资源、语言、声音和定义合并的场景在 [mod_loading/](checks/mod_loading/) 中。多个检查共用的模组数据解析、坐标和像素计算位于 [support/](checks/support/)。Gradle 在 `ModFixtures.kt` 中为样本命名，在 `GameChecks.kt` 中为每项检查选择样本。
 
 ## 工具与构建参数
 

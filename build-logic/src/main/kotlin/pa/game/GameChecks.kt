@@ -12,12 +12,12 @@ internal class GameChecks(private val root: File, sdk: File, private val python:
         root.resolve("build").mkdirs()
         ZipFile(apk).use { require(it.getEntry(OBB_ASSET) != null) { "APK is missing the bundled OBB" } }
         val samples = ModFixtures(root)
-        val fixtures = samples.standard.map { it.path }
-        val upstream = samples.upstream.map { it.path }
         require(obb.isFile) { "Missing OBB $obb" }
         if (mode == "full") {
-            fixtures.forEach { require(File(it).isFile) { "Missing regression fixture $it" } }
-            upstream.forEach { require(File(it).isFile) { "Missing upstream fixture $it; see fixtures/mods/README.md" } }
+            (samples.standard + listOf(samples.laborers, samples.manufactury)).forEach {
+                require(it.isFile) { "Missing regression fixture $it" }
+            }
+            samples.upstream.forEach { require(it.isFile) { "Missing upstream fixture $it; see fixtures/mods/README.md" } }
             require(root.resolve("fixtures/native/native-regions.tsv").isFile) { "Run generateNativeRegions first" }
         }
         val checks = linkedMapOf("APK signature" to listOf(tools.android("apksigner", true).path, "verify", apk.path))
@@ -29,26 +29,24 @@ internal class GameChecks(private val root: File, sdk: File, private val python:
         add("Native mod loading", "verify_native_mod_scan.py", *scan.toTypedArray())
         add("Native Lua job API", "verify_native_mod_lua.py", apk.path)
         add("Program list gestures", "verify_native_program_scroll.py", apk.path)
-        val manufactury = samples.manufactury
-        val researchMods = if (mode == "full") listOf(manufactury.path, upstream[1], upstream[2]) else emptyList()
+        val researchMods = if (mode == "full") listOf(samples.manufactury.path, samples.mailroom.path, samples.creativeGrants.path) else emptyList()
         add("Desktop research and tablet controls", "verify_desktop_research.py", apk.path, obb.path, *researchMods.toTypedArray())
         add("Bundled resources and startup", "verify_offline_game.py", apk.path, obb.path, tools.android("aapt").path,
             "--project-version", projectVersion)
         add("Mod texture color quality", "verify_native_quantization.py", apk.path)
         if (mode == "full") {
-            add("Office Chair atlas", "verify_native_mod_atlas.py", apk.path, obb.path, fixtures[0])
-            add("Guard and staff atlases", "verify_native_mod_atlas.py", apk.path, obb.path, fixtures[1], fixtures[2])
-            add("Chinese style atlas", "verify_native_mod_atlas.py", apk.path, obb.path, fixtures[3])
-            add("Sheets and complaint icons", "verify_native_mod_atlas.py", apk.path, obb.path, fixtures[3], "--full-sheets", "--complaints", fixtures[4])
+            add("Office Chair atlas", "verify_native_mod_atlas.py", apk.path, obb.path, samples.officeChair.path)
+            add("Guard and staff atlases", "verify_native_mod_atlas.py", apk.path, obb.path, samples.guardSprites.path, samples.staffSprites.path)
+            add("Chinese style atlas", "verify_native_mod_atlas.py", apk.path, obb.path, samples.chineseStyle.path)
+            add("Sheets and complaint icons", "verify_native_mod_atlas.py", apk.path, obb.path,
+                samples.chineseStyle.path, "--full-sheets", "--complaints", samples.clearerNeeds.path)
             add("Sprite replacements and previews", "verify_native_sprite_replacements.py", apk.path)
-            add("Production and providers", "verify_native_production.py", apk.path, obb.path, fixtures[7])
-            val laborer = root.resolve("fixtures/mods/劳动者mod.zip")
-            require(laborer.isFile) { "Missing regression fixture $laborer" }
-            add("Custom staff behavior", "verify_native_default_staff.py", apk.path, laborer.path)
-            add("Custom staff atlas", "verify_native_mod_atlas.py", apk.path, obb.path, laborer.path)
-            require(manufactury.isFile) { "Missing regression fixture $manufactury" }
-            add("Manufactury atlas", "verify_native_mod_atlas.py", apk.path, obb.path, manufactury.path)
-            add("Upstream mod atlases", "verify_native_mod_atlas.py", apk.path, obb.path, *upstream.take(3).toTypedArray())
+            add("Production and providers", "verify_native_production.py", apk.path, obb.path, samples.logExport.path)
+            add("Custom staff behavior", "verify_native_default_staff.py", apk.path, samples.laborers.path)
+            add("Custom staff atlas", "verify_native_mod_atlas.py", apk.path, obb.path, samples.laborers.path)
+            add("Manufactury atlas", "verify_native_mod_atlas.py", apk.path, obb.path, samples.manufactury.path)
+            add("Upstream mod atlases", "verify_native_mod_atlas.py", apk.path, obb.path,
+                samples.carpentry.path, samples.mailroom.path, samples.creativeGrants.path)
         }
         val executor = Executors.newFixedThreadPool(4)
         try {
