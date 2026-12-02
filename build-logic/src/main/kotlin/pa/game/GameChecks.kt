@@ -14,9 +14,13 @@ internal class GameChecks(private val root: File, sdk: File, private val python:
         val fixtures = listOf("mods_Office_Chair.zip", "mods_Additional_Guard_Sprites.zip", "mods_Additional_Staff_Sprites.zip",
             "mods_2010s_Chinese_style_Prison_Mod.zip", "mods_clearer_needs_icons.zip", "batman-callout.zip",
             "super-grants.zip", "log-export-fix.zip").map { root.resolve("fixtures/mods/$it").path }
+        val upstream = listOf("PA-CarpentryMod-upstream.zip", "MailRoom-upstream.zip",
+            "The-Creative-Grant-Mod-upstream.zip", "prison-architect-auto-staff-replacement-mod-upstream.zip")
+            .map { root.resolve("fixtures/mods/$it").path }
         require(obb.isFile) { "Missing OBB $obb" }
         if (mode == "full") {
             fixtures.forEach { require(File(it).isFile) { "Missing regression fixture $it" } }
+            upstream.forEach { require(File(it).isFile) { "Missing upstream fixture $it; see fixtures/mods/README.md" } }
             require(root.resolve("fixtures/native/native-regions.tsv").isFile) { "Run generateNativeRegions first" }
         }
         val checks = linkedMapOf("APK signature" to listOf(tools.android("apksigner", true).path, "verify", apk.path))
@@ -45,8 +49,12 @@ internal class GameChecks(private val root: File, sdk: File, private val python:
             val manufactury = root.resolve("fixtures/mods/mods_Manufactury_4_0.zip")
             require(manufactury.isFile) { "Missing regression fixture $manufactury" }
             add("Manufactury atlas", "verify_native_mod_atlas.py", apk.path, obb.path, manufactury.path)
-            add("Manufactury research", "verify_native_mod_research.py", apk.path, obb.path, manufactury.path)
-            add("Mod storage and imports", "verify_native_mod_store.py", tools.javaHome.path, *fixtures.toTypedArray(), manufactury.path)
+            add("Manufactury research", "verify_native_mod_research.py", apk.path, obb.path, manufactury.path,
+                "--overrides", upstream[2])
+            add("Mailroom research", "verify_native_mod_research.py", apk.path, obb.path, upstream[1])
+            add("Upstream mod atlases", "verify_native_mod_atlas.py", apk.path, obb.path, *upstream.take(3).toTypedArray())
+            add("Mod storage and imports", "verify_native_mod_store.py", tools.javaHome.path,
+                *fixtures.toTypedArray(), manufactury.path, *upstream.toTypedArray())
         }
         val executor = Executors.newFixedThreadPool(4)
         try {

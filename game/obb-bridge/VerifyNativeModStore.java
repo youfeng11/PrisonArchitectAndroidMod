@@ -258,7 +258,11 @@ final class VerifyNativeModStore {
         }
         for (String archive : Arrays.copyOfRange(arguments, 1, arguments.length)) {
             try (InputStream file = Files.newInputStream(Paths.get(archive))) {
-                System.out.println("Installed " + store.install(file));
+                String installedName = store.install(file);
+                NativeModStore.InstalledMod installed = store.list().stream()
+                        .filter(mod -> mod.name.equals(installedName)).findFirst().get();
+                verifyOriginalScripts(Paths.get(archive), installed.directory);
+                System.out.println("Installed " + installedName + "; original Lua scripts preserved");
             }
         }
         require(store.list().size() == arguments.length);
@@ -282,6 +286,34 @@ final class VerifyNativeModStore {
 
     private static String read(Path path) throws IOException {
         return new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
+    }
+
+    private static void verifyOriginalScripts(Path source, Path installed) throws IOException {
+        java.util.Map<String, Path> scripts = new java.util.HashMap<>();
+        try (java.util.stream.Stream<Path> entries = Files.walk(installed)) {
+            for (Path path : (Iterable<Path>) entries::iterator) {
+                if (!Files.isRegularFile(path)) continue;
+                String relative = installed.relativize(path).toString().replace('\\', '/')
+                        .toLowerCase(java.util.Locale.ROOT);
+                if (relative.endsWith(".lua")) scripts.put(relative, path);
+            }
+        }
+        try (java.util.zip.ZipFile archive = new java.util.zip.ZipFile(source.toFile())) {
+            java.util.Enumeration<? extends ZipEntry> entries = archive.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                String[] parts = entry.getName().split("/");
+                int data = 0;
+                while (data < parts.length && !parts[data].equalsIgnoreCase("data")) ++data;
+                if (data == parts.length || !entry.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".lua")) continue;
+                String relative = String.join("/", Arrays.copyOfRange(parts, data, parts.length))
+                        .toLowerCase(java.util.Locale.ROOT);
+                require(scripts.containsKey(relative));
+                try (InputStream input = archive.getInputStream(entry)) {
+                    require(Arrays.equals(input.readAllBytes(), Files.readAllBytes(scripts.get(relative))));
+                }
+            }
+        }
     }
 
     private static ByteArrayInputStream zip(String... entries) throws IOException {

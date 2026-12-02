@@ -12,6 +12,12 @@
 - `log-export-fix.zip`
 - `劳动者mod.zip`（Workshop Laborers，FileID F2129789082）
 - `mods_Manufactury_4_0.zip`（Manufactury 4.0 棉花种植园）
+- `PA-CarpentryMod-upstream.zip`（Carpentry Mod v2.0，[上游原包](https://codeload.github.com/originalfoo/PA-CarpentryMod/zip/refs/heads/master)）
+- `MailRoom-upstream.zip`（Mailroom Mod，[上游原包](https://codeload.github.com/saintsasius/MailRoom/zip/refs/heads/master)）
+- `The-Creative-Grant-Mod-upstream.zip`（CTM 4.8，[上游原包](https://codeload.github.com/Dubpubber/The-Creative-Grant-Mod/zip/refs/heads/master)）
+- `prison-architect-auto-staff-replacement-mod-upstream.zip`（Auto Staff Replacement 1.7.0，[上游原包](https://codeload.github.com/Johnende/prison-architect-auto-staff-replacement-mod/zip/refs/heads/main)）
+
+上游原包按上述文件名保存，不重新打包或修改 Lua。完整回归检查导入后的 Lua 与原包逐字节一致；样本 ZIP 继续由 Git 忽略。上游后续版本需要重新验收，不能只凭文件名判定兼容。各样本的验证范围和限制见 [兼容性记录](../../game/mod-compatibility.md)。
 
 没有这些样本时，可运行 `./gradlew.bat buildGame checkGame "-Pgame.checks=smoke"` 检查构建。
 
