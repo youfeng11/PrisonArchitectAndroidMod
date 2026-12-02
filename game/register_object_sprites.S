@@ -54,7 +54,6 @@ register_object_sprites:
 load_object_bank:
     push {r0, lr}
     bl load_sprite_bank
-#ifdef NATIVE_SPRITE_REPLACEMENTS
     ldr r0, [sp]
     ldr r1, .Lreplacement_app_slot
 .Lreplacement_app_pc:
@@ -65,7 +64,6 @@ load_object_bank:
     ldr r2, [pc, r2]
     ldr r2, [r2]
     bl apply_mod_sprite_replacements
-#endif
     pop {r1, lr}
     ldr r2, [r1, #0x18]
     ldr r3, .Lload_baseline
@@ -89,7 +87,6 @@ reset_object_bank:
     b truncate_sprite_bank
 .Lload_baseline: .word bank_baseline - (.Lload_pc + 8)
 .Lreset_baseline: .word bank_baseline - (.Lreset_pc + 8)
-#ifdef NATIVE_SPRITE_REPLACEMENTS
 .global compare_atlas_root
 compare_atlas_root:
     orr r2, r2, #0x20           @ the stored delimiter is lowercase /data/
@@ -387,7 +384,6 @@ make_squad_preview_hook:
     bl make_object_preview
     add sp, sp, #16
     pop {r4, pc}
-#endif
 
 /* WorldRenderer passes width / 32 for both axes. The image carries its
  * real height at +0x1c. Keep the stock width and set the vertical grid. */
@@ -409,7 +405,6 @@ object_script_exists:
     b archive_file_exists
 .Lfilesystem_slot: .word filesystem_got - (.Lfilesystem_pc + 8)
 
-#ifdef NATIVE_SPRITE_REPLACEMENTS
 .global game_filesystem
 game_filesystem:
     ldr r0, .Lgame_filesystem_offset
@@ -439,9 +434,7 @@ upload_texture_region:
     ldr r12, [pc, r12]
     bx r12
 .Ltex_sub_image: .word texture_region_got - (.Ltex_sub_image_pc + 8)
-#endif
 
-#ifdef NATIVE_MOD_SCAN
 /* App's ModSystem is its first member. At this constructor call site r4 is
  * App and r0 is its WorldRenderer. Preferences and the OBB are already open. */
 .global scan_mods_before_renderer
@@ -451,14 +444,10 @@ scan_mods_before_renderer:
     bl read_mod_types
     mov r0, r4
     bl initialise_mods
-#ifdef NATIVE_SPRITE_REPLACEMENTS
     bl refresh_menu_title
-#endif
     pop {r0, lr}
     b initialise_renderer
-#endif
 
-#ifdef NATIVE_MOD_ATLAS
 .p2align 2
 /* The mobile composite is packed RGBA4444, with rows stored bottom first.
  * Give the native PNG packer only the band after the existing image. */
@@ -482,11 +471,9 @@ load_native_atlas:
     movw r1, #0x8033
     cmp r0, r1
     bne .Latlas_ready
-#ifdef NATIVE_SPRITE_REPLACEMENTS
     mov r0, r4
     mov r1, r5                    @ FileSystem from SetupSpriteBanks
     bl apply_mod_composite_sheets
-#endif
     mov r0, #0
     str r0, [sp]
     movw r0, #0x0d33             @ GL_MAX_TEXTURE_SIZE
@@ -705,7 +692,6 @@ read_image_pixel:
 /* Material definitions can rebuild the callout mappings when a save opens. */
 .global base_materials_first
 base_materials_first:
-#ifdef NATIVE_SPRITE_REPLACEMENTS
     push {r4-r6, lr}
     sub sp, sp, #16
     stm sp, {r0-r3}
@@ -713,7 +699,6 @@ base_materials_first:
     ldm sp, {r0-r3}
     add sp, sp, #16
     pop {r4-r6, lr}
-#endif
 
 /* GetFilePaths appends the base after the mods. For tables with overrides,
  * apply the base first and preserve the relative order of the mods. */
@@ -757,58 +742,6 @@ allow_override check_duplicate_material, apply_material_definition, skip_materia
 allow_override check_duplicate_room, apply_room_definition, skip_room_definition
 allow_override check_duplicate_callout, apply_callout_definition, skip_callout_definition
 
-/* The tablet language loader only names archive files. Load matching local
- * files after each base layer, in the same order as the active mods. */
-.global load_mod_language
-load_mod_language:
-#ifdef NATIVE_SPRITE_REPLACEMENTS
-    b load_language_table
-#else
-    push {r4-r8, lr}
-    sub sp, sp, #16
-    mov r4, r0
-    mov r5, r1
-    bl load_language_table
-    ldr r0, .Llanguage_app_slot
-.Llanguage_app_pc:
-    ldr r0, [pc, r0]
-    ldr r0, [r0]
-    mov r1, #0
-    str r1, [sp]
-    str r1, [sp, #4]
-    str r1, [sp, #8]
-    mov r1, r5
-    mov r2, sp
-    mov r3, #0
-    bl get_mod_file_paths
-    ldr r5, [sp]
-    cmp r5, #0
-    beq .Llanguage_done
-    ldr r7, [sp, #8]
-    mov r6, r5
-    cmp r7, #0
-    ble .Llanguage_free_list
-.Llanguage_next:
-    mov r0, r4
-    mov r1, r6
-    mov r2, #0
-    bl load_language_table
-    ldrb r0, [r6]
-    tst r0, #1
-    ldrne r0, [r6, #8]
-    blne delete_object
-    add r6, r6, #12
-    subs r7, r7, #1
-    bne .Llanguage_next
-.Llanguage_free_list:
-    sub r0, r5, #8
-    bl delete_array
-.Llanguage_done:
-    add sp, sp, #16
-    pop {r4-r8, pc}
-.Llanguage_app_slot: .word app_got - (.Llanguage_app_pc + 8)
-#endif
-
 /* A grant supplied by Lua may have no entry in the tablet's fixed icon map.
  * Reset to the generic icon on a miss, including when a row is reused. */
 .global set_grant_icon
@@ -822,56 +755,3 @@ set_grant_icon:
     .byte 20                     @ libc++ short string, 10 bytes
     .asciz "IconGrants"
 .p2align 2
-#endif
-
-#ifdef TRACE_NATIVE_CRASHES
-/* Android's crash_dump helper is unavailable in the test device's ARM bridge.
- * Log the ARM register frame before terminating the diagnostic process. */
-.global install_crash_trace
-install_crash_trace:
-    push {r0, lr}
-    sub sp, sp, #16
-    adr r0, .Ltrace_fault
-    mov r1, #0
-    movw r2, #4                    @ SA_SIGINFO
-    movt r2, #0x8000               @ SA_RESETHAND
-    mov r3, #0
-    stm sp, {r0-r3}
-    mov r0, #11                   @ SIGSEGV
-    mov r1, sp
-    mov r2, #0
-    bl set_signal_action
-    add sp, sp, #16
-    pop {r0, lr}
-    b app_constructor
-
-.Ltrace_fault:
-    push {r4, lr}
-    sub sp, sp, #24
-    adr r4, .Ltrace_fault
-    ldr r3, .Ltrace_offset
-    sub r4, r4, r3
-    ldr r3, [r2, #92]             @ ucontext.uc_mcontext.arm_pc
-    sub r3, r3, r4
-    ldr r0, [r2, #88]             @ ucontext.uc_mcontext.arm_lr
-    sub r0, r0, r4
-    str r0, [sp]
-    ldr r0, [r2, #100]
-    str r0, [sp, #4]
-    ldr r0, [r2, #32]
-    str r0, [sp, #8]
-    ldr r0, [r2, #36]
-    str r0, [sp, #12]
-    ldr r0, [r2, #48]
-    str r0, [sp, #16]
-    mov r0, #6
-    adr r1, .Ltrace_tag
-    adr r2, .Ltrace_format
-    bl android_log_print
-    mov r0, #139
-    b exit_process
-.Ltrace_offset: .word .Ltrace_fault
-.Ltrace_tag: .asciz "PAToolsNative"
-.Ltrace_format: .asciz "ARM fault pc=%08x lr=%08x address=%08x r0=%08x r1=%08x r4=%08x"
-.p2align 2
-#endif

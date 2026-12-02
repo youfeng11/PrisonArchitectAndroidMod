@@ -28,7 +28,6 @@ with BytesIO(native) as f:
    syms=elf.get_section(sec['sh_link'])
    for rel in sec.iter_relocations():
     if rel['r_offset'] in got: hooks[got[rel['r_offset']]]=syms.get_symbol(rel['r_info_sym']).name
-print('Native math imports:',hooks)
 assert set(hooks.values())=={'acosf','fmodf'}
 u=Uc(UC_ARCH_ARM,UC_MODE_ARM)
 for addr,length in [(start&~0xfff,0x1000),(0x100000,0x2000),(0x200000,0x2000),(0x3cb000,0x1000),(0x3b0000,0x1000)]:
@@ -57,16 +56,6 @@ def crop(x,y,w,h,t,top,dx,dy):
   u.reg_write(reg,value)
  u.emu_start(start,0x200000,count=500)
  return struct.unpack('<7i',u.mem_read(0x100100,28))[1:5]
-for name,x,y,w,h,t,top in [
- ('RiotGuard',48,124,2,2,1,False),('CctvMonitor',23,25,6,3,1,False),('Table',11,19,8,3,2,True),
- ('GuardTowerFull',52,6,4,8,3,False),('Light',35,10,2,2,4,False),('Cctv',30,28,1,1,6,False),('Door',16,0,2,2,6,False),
-]:
- result=[]
- for dx,dy in [(0,1),(-1,1),(-1,0),(-1,-1),(0,-1),(1,-1),(1,0),(1,1)]:
-  norm=math.hypot(dx,dy)
-  result.append(crop(x,y,w,h,t,top,dx/norm,dy/norm))
- print(name,result)
-
 import re
 with ZipFile(args.obb) as z:
  bank=z.read('data/objects.spritebank').decode().split('BEGIN Markers')[0]

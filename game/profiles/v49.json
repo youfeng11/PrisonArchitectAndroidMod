@@ -3,91 +3,14 @@
   "constants": {
     "ORIGINAL_SHA256": "2fcf85dfb73f61188e1bc8c811ab76f74659f7a317b6f25ed05cc0a919aea3e3",
     "LIBRARY": "lib/armeabi-v7a/libmain.so",
-    "HOOK": "0x9c78ec",
-    "READ_MATERIALS": "0x3d4cf0",
     "FAST_LIST_INSERT": "0x3c92c0",
     "LOAD_HOOK": "0x8d279c",
     "LOAD_SPRITE_BANK": "0x3ca3e8",
-    "RESET_HOOK": "0x9c77d4",
-    "TRUNCATE_SPRITE_BANK": "0x3d4ce4",
-    "COMPOSITE_IMAGE_HOOK": "0x8d2764",
-    "LOAD_SPRITE_IMAGE": "0x3c91e8",
-    "OBJECT_SCRIPT_EXISTS_HOOK": "0xad7b9c",
     "GRANT_ICON_HOOK": "0x6a9dd0",
-    "DISK_FILE_EXISTS": "0x3b02f4",
-    "ARCHIVE_FILE_EXISTS": "0x3c13e8",
     "STARTUP_MOD_HOOK": "0x7418fc",
     "INITIALISE_RENDERER": "0x3c8b34",
     "READ_MOD_TYPES": "0x7b286c",
     "INITIALISE_MODS": "0x3ccb18",
-    "NATIVE_ATLAS_HOOKS": [
-      [
-        "0x8d26a4",
-        "0xe5978004",
-        "load_native_atlas",
-        true
-      ],
-      [
-        "0x8d34e0",
-        "0xe3a00018",
-        "defer_atlas_allocation",
-        false
-      ],
-      [
-        "0x8d36d0",
-        "0xe58da0a0",
-        "check_decoded_sprite",
-        false
-      ],
-      [
-        "0x8d38c4",
-        "0xebebf0ff",
-        "reserve_native_atlas_space",
-        true
-      ],
-      [
-        "0x8d390c",
-        "0xe1a0508a",
-        "native_atlas_pack_failed",
-        false
-      ],
-      [
-        "0x8d3b78",
-        "0xe59d0034",
-        "allocate_packed_atlas",
-        false
-      ],
-      [
-        "0x8d3cd4",
-        "0xebebefe9",
-        "copy_sprite_rgba4444",
-        true
-      ],
-      [
-        "0x91f730",
-        "0xe5950014",
-        "read_portrait_pixel",
-        true
-      ],
-      [
-        "0xb4243c",
-        "0xe5940014",
-        "read_image_pixel",
-        true
-      ],
-      [
-        "0x9c83d4",
-        "0xebe80392",
-        "base_materials_first",
-        true
-      ],
-      [
-        "0x74b624",
-        "0xebf1f728",
-        "load_mod_language",
-        true
-      ]
-    ],
     "NATIVE_ATLAS_IMPORTS": {
       "load_user_sprite_images": "0x8d34b8",
       "list_sprite_paths": "0x8d3538",
@@ -287,12 +210,9 @@
     "VERTEX_SHADER_READER_HOOK": "0xb3319c",
     "FRAGMENT_SHADER_READER_HOOK": "0xb332e8",
     "MOD_FONT_LOAD_HOOK": "0x78a0c0",
-    "MOD_FONT_BMP_PASS": "0x78a0d0",
-    "BASE_FONT_LOAD": "0x78a0e4",
     "IMAGE_READER_HOOK": "0xb41d10",
     "GALLERY_IMAGE_HOOK": "0x525658",
     "MENU_ATLAS_HOOK": "0xb41dd0",
-    "TRACK_TITLE_HOOK": "0xb42d28",
     "MOD_LANGUAGE_HOOK": "0x743770",
     "SUPPORTED_LOCALES_HOOK": "0x74194c",
     "LANGUAGE_LABELS_HOOK": "0x40b7f4",
@@ -307,12 +227,9 @@
     "BANK_BASELINE_SIZE": "0x8",
     "NATIVE_ATLAS_STATE": "0xf7a700",
     "NATIVE_ATLAS_STATE_SIZE": "0x8",
-    "PREVIEW_TEXTURE": "0xf7a708",
-    "CALLOUT_ICONS": "0xf7a70c",
     "PRODUCTION_OVERLAY": "0xf7a710",
     "LANGUAGE_OVERLAY": "0xf7a711",
     "EVENT_OVERLAY": "0xf7a712",
-    "MENU_TITLE_IMAGE": "0xf7a714",
     "MATERIAL_DUPLICATE_BRANCHES": [
       [
         "0x9c8e4c",
@@ -340,13 +257,6 @@
         "check_duplicate_callout"
       ]
     ],
-    "NATIVE_CRASH_TRACE_HOOK": "0x7af8ec",
-    "NATIVE_CRASH_TRACE_IMPORTS": {
-      "app_constructor": "0x3cb408",
-      "set_signal_action": "0x3e0120",
-      "android_log_print": "0x3b3594",
-      "exit_process": "0x3daf54"
-    },
     "DEFAULT_STAFF_STATE": "0xf7a718",
     "DEFAULT_STAFF_STATE_SIZE": "0x4",
     "DEFAULT_STAFF_FACTORY_HOOK": "0xadbb90",
@@ -506,10 +416,6 @@
     "apply_callout_definition": "0x9ca2a0",
     "skip_callout_definition": "0x9ca2e8",
     "set_drawable_id": "0x3ac448",
-    "app_constructor": "0x3cb408",
-    "set_signal_action": "0x3e0120",
-    "android_log_print": "0x3b3594",
-    "exit_process": "0x3daf54",
     "lookup_sprite": "0x8cbdd4",
     "sprite_rect": "0x8cb358",
     "get_binary_reader": "0x3c16c4",
@@ -721,13 +627,6 @@
       "address": "0x74b148",
       "expected": "0xebf1f835",
       "target": "base_file_first",
-      "link": true,
-      "condition": 14
-    },
-    {
-      "address": "0x74b624",
-      "expected": "0xebf1f728",
-      "target": "load_mod_language",
       "link": true,
       "condition": 14
     },

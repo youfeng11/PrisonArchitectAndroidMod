@@ -8,7 +8,6 @@ import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.*
-import java.io.File
 import java.nio.file.Files
 import java.util.Properties
 
@@ -52,9 +51,6 @@ class GameBuildPlugin : Plugin<Project> {
         root.resolve("local.properties").takeIf { it.isFile }?.inputStream()?.use { local.load(it) }
         val sdkPath = gameProperty("sdkDir", local.getProperty("sdk.dir")
             ?: System.getenv("ANDROID_HOME") ?: System.getenv("ANDROID_SDK_ROOT") ?: "")
-        require(!providers.gradleProperty("game.edition").isPresent) {
-            "game.edition has been removed. Run buildGame to build the APK with bundled resources."
-        }
         val source = file(gameProperty("sourceApk", "com.paradoxplaza.prisonarchitect.apk"))
         val obbFile = file(gameProperty("obb", "com.paradoxplaza.prisonarchitect/main.49.com.paradoxplaza.prisonarchitect.obb"))
         val signingFile = file(gameProperty("signingProperties", "signing/signing.properties"))

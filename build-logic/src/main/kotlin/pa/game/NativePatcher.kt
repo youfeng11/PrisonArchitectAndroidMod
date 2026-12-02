@@ -14,8 +14,7 @@ internal class NativePatcher(private val tools: Toolchain, private val profile: 
         val elf = staging.resolve("register.elf")
         val code = staging.resolve("register.bin")
         val bank = staging.resolve("bank.bin")
-        tools.run(tools.native("clang"), "--target=armv7a-linux-androideabi", "-DNATIVE_MOD_SCAN",
-            "-DNATIVE_MOD_ATLAS", "-DNATIVE_SPRITE_REPLACEMENTS", "-c", source, "-o", obj)
+        tools.run(tools.native("clang"), "--target=armv7a-linux-androideabi", "-c", source, "-o", obj)
         for ((name, target) in listOf("native_sprite_replacements.c" to replacement, "native_mod_lua.c" to lua,
                 "native_mod_ui.c" to ui, "native_desktop_research.c" to desktop)) {
             tools.run(tools.native("clang"), "--target=armv7a-linux-androideabi21", "-marm", "-Oz", "-fPIC",

@@ -96,8 +96,6 @@ keytool -genkeypair -keystore signing/prisonarchitect.p12 -storetype PKCS12 -ali
 
 也可以在文件管理器选中压缩包，通过「打开方式」选择「监狱建筑师模组」，然后确认导入。
 
-开发模组页时，在 Android Studio 打开项目根目录，将 Build Variants 切换到 `preview`，再打开 `NativeModsPreviews.kt` 的 Design 或 Split 视图。空列表、已安装模组和同名覆盖都使用样例数据，可直接预览。
-
 已启用的模组按覆盖优先级显示。长按卡片可拖动排序，上面的模组会覆盖下面的模组。导入同名模组时可确认覆盖，覆盖后会保留启用状态和顺序。详情中可查看模组清单提供的作者、版本、日期和说明。
 
 `data/events.txt`、`data/jobs.txt` 和 `data/prefabs.txt` 支持添加新定义。桌面模组中的 `data/prefabs_dlc.txt` 会在同一模组的 `prefabs.txt` 之后读取。后加载的同名定义保留已有编号，用于随机事件、工作和快速搭建模板。

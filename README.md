@@ -27,7 +27,7 @@ python -m pip install -r requirements.txt
 | 目录 | 用途 |
 | --- | --- |
 | `build-logic/` | Kotlin 构建插件、二进制处理和打包 |
-| `game/profiles/` | 新构建器与 ARM 回归共享的 v49 补丁定义 |
+| `game/profiles/` | 构建和 ARM 回归共享的 v49 补丁定义 |
 | `game/` | C／ARM 补丁和 Python 回归、辅助工具 |
 | `game/obb-bridge/compose/` | 游戏内模组管理页 |
 | [fixtures/mods/](fixtures/mods/) | 本地回归样本的准备说明 |
@@ -36,7 +36,7 @@ Windows 构建与回归在本地验收。Linux 已有工具调用适配，实际
 
 ## 本地文件
 
-`build/` 放置当前构建产物，`releases/history/` 保存历史 APK，`build/diagnostics/` 保存本地截图、验证日志和迁移基准。`archive/` 与 `PATools-game-audit/` 保存历史逆向资料；不适用于当前构建的 `run-as` 注入脚本保留在本地 `archive/legacy-game-tools/`。`signing/` 保存项目私钥和密码配置。这些目录由 `.gitignore` 排除。
+`build/` 放置构建产物，`build/diagnostics/` 保存本地截图与验证日志。`signing/` 保存项目私钥和密码配置。这些目录由 `.gitignore` 排除。
 
 提交范围为源码、构建配置、Gradle Wrapper、回归脚本和文档。原版游戏、模组样本、签名密钥与生成文件留在本地。提交前检查：
 
