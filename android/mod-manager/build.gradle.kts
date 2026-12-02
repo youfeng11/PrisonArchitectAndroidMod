@@ -3,23 +3,6 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose") version "2.2.10"
 }
 
-abstract class CopyModStore : DefaultTask() {
-    @get:InputFiles abstract val sources: ConfigurableFileCollection
-    @get:OutputDirectory abstract val output: DirectoryProperty
-
-    @TaskAction
-    fun copySource() {
-        for (source in sources) {
-            source.copyTo(output.file(source.name).get().asFile, overwrite = true)
-        }
-    }
-}
-
-val storeSources = tasks.register<CopyModStore>("copyStoreSources") {
-    sources.from("../NativeModStore.java", "../ModArchive.java", "../MaterialDefinitionRepair.java")
-    output.set(layout.buildDirectory.dir("generated/modStore"))
-}
-
 val libarchive = "me.zhanghai.android.libarchive:library:1.1.6"
 val libarchiveForJvm = configurations.create("libarchiveForJvm") {
     isTransitive = false
@@ -61,7 +44,6 @@ androidComponents {
     beforeVariants {
         (it as com.android.build.api.variant.HasUnitTestBuilder).enableUnitTest = true
     }
-    onVariants { it.sources.java?.addGeneratedSourceDirectory(storeSources, CopyModStore::output) }
 }
 
 kotlin {

@@ -13,8 +13,11 @@ def main():
     parser.add_argument("--archive-jar", type=Path)
     parser.add_argument("mods", type=Path, nargs="+")
     args = parser.parse_args()
-    source = Path(__file__).resolve().with_name("obb-bridge")
-    archive_jar = args.archive_jar or source / "compose/build/archive-jvm/classes.jar"
+    module = Path(__file__).resolve().parents[1] / "android/mod-manager"
+    package = Path("com/paradoxplaza/prisonarchitect/patools")
+    source = module / "src/main/java" / package
+    tests = module / "src/test/java" / package
+    archive_jar = args.archive_jar or module / "build/archive-jvm/classes.jar"
     java = args.java_home / "bin"
     with TemporaryDirectory() as temporary:
         directory = Path(temporary)
@@ -22,8 +25,8 @@ def main():
         files.mkdir()
         run([java / ("javac.exe" if os.name == "nt" else "javac"), "-encoding", "UTF-8", "-cp", archive_jar, "-d", directory,
              source / "NativeModStore.java", source / "ModArchive.java",
-             source / "MaterialDefinitionRepair.java", source / "VerifyNativeModStore.java",
-             source / "VerifyMaterialDefinitionRepair.java"], check=True)
+             source / "MaterialDefinitionRepair.java", tests / "VerifyNativeModStore.java",
+             tests / "VerifyMaterialDefinitionRepair.java"], check=True)
         run([java / ("java.exe" if os.name == "nt" else "java"), "-Xmx64m", "-cp", directory,
              "com.paradoxplaza.prisonarchitect.patools.VerifyMaterialDefinitionRepair"], check=True)
         run([java / ("java.exe" if os.name == "nt" else "java"), "-cp", os.pathsep.join((str(directory), str(archive_jar))),

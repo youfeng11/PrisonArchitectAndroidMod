@@ -28,8 +28,10 @@ python -m pip install -r requirements.txt
 | --- | --- |
 | `build-logic/` | Kotlin 构建插件、二进制处理和打包 |
 | `game/profiles/` | 构建和 ARM 回归共享的 v49 补丁定义 |
-| `game/` | C／ARM 补丁和 Python 回归、辅助工具 |
-| `game/obb-bridge/compose/` | 游戏内模组管理页 |
+| [game/native/](game/native/) | 按功能组织的游戏运行时补丁与 ARM 汇编入口 |
+| `game/obb-bridge/` | 内置 OBB 初始化、签名权限服务与 AIDL |
+| `game/*.py` | ARM 回归、模组样本验证与辅助工具 |
+| `android/mod-manager/` | 游戏内模组管理页与模组安装存储 |
 | [fixtures/mods/](fixtures/mods/) | 本地回归样本的准备说明 |
 
 Windows 构建与回归在本地验收。Linux 已有工具调用适配，实际打包验收待执行。

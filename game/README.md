@@ -11,19 +11,25 @@
 | APK、资源表与 Manifest | `ApkBuilder`、`ResourceTables`、`ManifestPatcher` |
 | 离线 DEX 处理 | `OfflineDex` |
 | 回归编排 | `GameChecks`，调用本目录的 `verify_*.py` |
-| 原生模组行为 | `native_sprite_replacements.c`、`register_object_sprites.S` |
-| Lua 接口兼容 | `native_mod_lua.c` |
-| 手机版方案列表滚动 | `native_mod_ui.c` |
-| 电脑版研究画布与移动版关闭控件 | `native_desktop_research.c` |
+| 引擎挂钩与共享 ARMv7 数据布局 | [hooks.S](native/hooks.S)、[engine.h](native/engine.h) |
+| 启用顺序、路径解析与资源读取 | [mod_files.c](native/mod_files.c) |
+| 语言、字体与音效 | [mod_languages.c](native/mod_languages.c)、[mod_sounds.c](native/mod_sounds.c) |
+| 事件、任务、生产、快速搭建与员工行为 | [mod_definitions.c](native/mod_definitions.c)、[mod_staff.c](native/mod_staff.c) |
+| 贴图解码、颜色量化、整图覆盖与精灵变体 | [sprite_images.c](native/sprite_images.c)、[sprite_pixels.h](native/sprite_pixels.h)、[mod_atlases.c](native/mod_atlases.c)、[sprite_replacements.c](native/sprite_replacements.c) |
+| 工具栏与应急图标 | [toolbar_icons.c](native/toolbar_icons.c) |
+| Lua 接口兼容 | [mod_lua.c](native/mod_lua.c) |
+| 方案列表和研究页 | [program_list.c](native/program_list.c)、[desktop_research.c](native/desktop_research.c) |
 | 版本定义 | `profiles/v49.json`，Python 经 `patch_profile.py` 读取 |
-| Android 文件与模组操作 | `obb-bridge/NativeModStore.java`、`ModArchive.java`、`MaterialDefinitionRepair.java` |
+| Android 文件与模组操作 | [NativeModStore.java](../android/mod-manager/src/main/java/com/paradoxplaza/prisonarchitect/patools/NativeModStore.java)、同目录的 `ModArchive.java` 和 `MaterialDefinitionRepair.java` |
 
-模组页是 `:mod-manager` 子工程。Kotlin 源码位于 `obb-bridge/compose/src/main/java/com/paradoxplaza/prisonarchitect/patools/`。
+模组页是 `:mod-manager` 子工程。界面和安装逻辑位于 [android/mod-manager/src/main/java](../android/mod-manager/src/main/java/com/paradoxplaza/prisonarchitect/patools/)，存储回归用例位于该模块的 `src/test/java/`。
 
 - `NativeModsActivity` 处理生命周期、文件选择器和外部打开。
 - `NativeModsModel` 管理异步操作与状态，`NativeModsRoute` 连接状态和界面。
 - `NativeModsScreen` 组织页面，`NativeModsList` 处理刷新和拖动。
 - `NativeModCard`、`NativeModsDialogs`、`ModThumbnail` 绘制卡片、弹窗和缩略图。
+
+原生补丁位于 `game/native/`。新增功能时，将 C 文件直接放在该目录，构建器按文件名排序编译，并将生成的对象一起链接。共享头文件也参与 Gradle 增量检查。需要接入新的引擎调用点时，在 `profiles/v49.json` 登记原指令和目标符号；需要转交寄存器参数时，在 `native/hooks.S` 加入对应入口。
 
 ## 工具与构建参数
 

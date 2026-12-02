@@ -58,6 +58,7 @@ class GameBuildPlugin : Plugin<Project> {
         signingFile.takeIf { it.isFile }?.inputStream()?.use { signing.load(it) }
         val keystoreFile = file(gameProperty("keystore", signing.getProperty("storeFile", "signing/prisonarchitect.p12")))
         val outputFile = root.resolve("build/PrisonArchitect.apk")
+        val managerBuild = project(":mod-manager").layout.buildDirectory
         val profile = root.resolve("game/profiles/v49.json")
         val sdkDir = file(sdkPath.ifEmpty { "." })
         val smali = configurations.create("gameSmali") { isCanBeConsumed = false }
@@ -86,7 +87,7 @@ class GameBuildPlugin : Plugin<Project> {
             workspace.set(layout.projectDirectory)
             sdk.set(sdkDir)
             sourceApk.set(source)
-            composeApk.set(root.resolve("game/obb-bridge/compose/build/outputs/apk/debug/mod-manager-debug.apk"))
+            composeApk.set(managerBuild.file("outputs/apk/debug/mod-manager-debug.apk"))
             profileFile.set(profile)
             keystore.set(keystoreFile)
             signingProperties.set(signingFile)

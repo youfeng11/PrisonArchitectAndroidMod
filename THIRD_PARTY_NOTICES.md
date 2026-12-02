@@ -2,7 +2,7 @@
 
 ## Google Material Symbols
 
-`game/obb-bridge/compose/src/main/res/drawable/ms_*.xml` 使用 Google Material Symbols Outlined 的 24px 图标，采用 Apache License 2.0。Android VectorDrawable 文件保留了来源声明。
+`android/mod-manager/src/main/res/drawable/ms_*.xml` 使用 Google Material Symbols Outlined 的 24px 图标，采用 Apache License 2.0。Android VectorDrawable 文件保留了来源声明。
 
 - [上游项目](https://github.com/google/material-design-icons)
 - [随本项目提供的许可证文本](licenses/Material-Symbols-Apache-2.0.txt)

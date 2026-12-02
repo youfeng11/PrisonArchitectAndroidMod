@@ -7,4 +7,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "PrisonArchitect"
 include(":mod-manager")
-project(":mod-manager").projectDir = file("game/obb-bridge/compose")
+project(":mod-manager").projectDir = file("android/mod-manager")
