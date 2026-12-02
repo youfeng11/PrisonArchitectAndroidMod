@@ -1,2 +1,5 @@
 * text=auto eol=lf
 /gradlew.bat text eol=crlf
+
+# Exclude game regression scripts from the GitHub language breakdown.
+/game/verify_*.py -linguist-detectable
