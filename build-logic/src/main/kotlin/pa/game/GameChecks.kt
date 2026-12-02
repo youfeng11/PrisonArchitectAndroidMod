@@ -32,7 +32,9 @@ internal class GameChecks(private val root: File, sdk: File, private val python:
         add("Native mod loading", "verify_native_mod_scan.py", *scan.toTypedArray())
         add("Native Lua job API", "verify_native_mod_lua.py", apk.path)
         add("Program list gestures", "verify_native_program_scroll.py", apk.path)
-        add("Desktop research and tablet controls", "verify_desktop_research.py", apk.path, obb.path)
+        val manufactury = root.resolve("fixtures/mods/mods_Manufactury_4_0.zip")
+        val researchMods = if (mode == "full") listOf(manufactury.path, upstream[1], upstream[2]) else emptyList()
+        add("Desktop research and tablet controls", "verify_desktop_research.py", apk.path, obb.path, *researchMods.toTypedArray())
         add("Bundled resources and startup", "verify_offline_game.py", apk.path, obb.path, tools.android("aapt").path,
             "--project-version", projectVersion)
         add("Mod texture color quality", "verify_native_quantization.py", apk.path)
@@ -47,12 +49,8 @@ internal class GameChecks(private val root: File, sdk: File, private val python:
             require(laborer.isFile) { "Missing regression fixture $laborer" }
             add("Custom staff behavior", "verify_native_default_staff.py", apk.path, laborer.path)
             add("Custom staff atlas", "verify_native_mod_atlas.py", apk.path, obb.path, laborer.path)
-            val manufactury = root.resolve("fixtures/mods/mods_Manufactury_4_0.zip")
             require(manufactury.isFile) { "Missing regression fixture $manufactury" }
             add("Manufactury atlas", "verify_native_mod_atlas.py", apk.path, obb.path, manufactury.path)
-            add("Manufactury research", "verify_native_mod_research.py", apk.path, obb.path, manufactury.path,
-                "--overrides", upstream[2])
-            add("Mailroom research", "verify_native_mod_research.py", apk.path, obb.path, upstream[1])
             add("Upstream mod atlases", "verify_native_mod_atlas.py", apk.path, obb.path, *upstream.take(3).toTypedArray())
             add("Mod storage and imports", "verify_native_mod_store.py", tools.javaHome.path,
                 *fixtures.toTypedArray(), manufactury.path, *upstream.toTypedArray())

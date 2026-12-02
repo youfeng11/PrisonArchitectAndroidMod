@@ -11,6 +11,7 @@ from unicorn.arm_const import (
     UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3, UC_ARM_REG_R5, UC_ARM_REG_R10,
     UC_ARM_REG_SP, UC_ARM_REG_LR, UC_ARM_REG_PC, UC_ARM_REG_C1_C0_2, UC_ARM_REG_FPEXC,
 )
+from verify_native_production import definitions
 from patch_profile import (LIBRARY, DESKTOP_RESEARCH_OPEN, DESKTOP_RESEARCH_OPEN_HOOK,
                            DESKTOP_RESEARCH_CANVAS_HOOK, DESKTOP_RESEARCH_COMPONENT_HOOK,
                            DESKTOP_RESEARCH_UPDATE_HOOK, DESKTOP_RESEARCH_RENDER_HOOKS,
@@ -18,13 +19,13 @@ from patch_profile import (LIBRARY, DESKTOP_RESEARCH_OPEN, DESKTOP_RESEARCH_OPEN
                            DESKTOP_RESEARCH_CONTROLS_STATE, DESKTOP_RESEARCH_TOUCH_HOOKS,
                            DESKTOP_RESEARCH_ENABLE_TOUCH_HOOK, DESKTOP_RESEARCH_HIDE_HOOK,
                            DESKTOP_RESEARCH_TOOLTIP_HOOKS, DESKTOP_RESEARCH_TOOLTIP_POSITION_HOOK,
-                           MOD_RESEARCH_IMPORTS, branch)
+                           branch)
 
 BASE, ARENA = 0x10000000, 0x20000000
 STACK, STOP, APP, WORLD, TAB = (ARENA + n for n in (0x8000, 0x9000, 0x10000, 0x12000, 0x15000))
 
 
-def verify(apk, obb):
+def verify(apk, obb, mod_archives):
     with ZipFile(apk) as archive:
         elf = ELFFile(BytesIO(archive.read(LIBRARY)))
     symbols = list(elf.get_section_by_name('.dynsym').iter_symbols())
@@ -63,7 +64,6 @@ def verify(apk, obb):
                '_ZNSt6__ndk119__shared_weak_count16__release_sharedEv': 'release_widget_reference'}
     imports = {address: aliases.get(name, name) for address, name in imports.items()}
 
-    imports.update({BASE + MOD_RESEARCH_IMPORTS[name]: name for name in ('research_item', 'research_item_count')})
     calls, windows = [], []
     heap = ARENA + 0x20000
     research_count, unlocked = 38, True
@@ -225,6 +225,25 @@ def verify(apk, obb):
         ((1300, 750), 0.75, [(580, 60, 2000, 2500)]),
         ((700, 900), 1.0, []),
     ]
+    for archive in mod_archives:
+        records = [record for kind, record in definitions(archive, 'data/research.txt')
+                   if kind == 'Research' and record.get('Name')]
+        assert records, f'Missing research definitions in {archive}'
+        points = [(int(record['X']), int(record['Y']),
+                   int(record.get('NonWideX', unset)), int(record.get('NonWideY', unset)))
+                  for record in records]
+        for viewport in ((1300, 750), (700, 900)):
+            scenarios.append((viewport, 1.0, points))
+        # RenderCanvas reads the effective item cost (including overrides)
+        # and passes its negation to PriceToString.
+        pointer = ARENA + 0x50000
+        for record in records:
+            cost = int(record.get('Cost', 0))
+            put(pointer + 0x28, cost & 0xffffffff)
+            arm.reg_write(UC_ARM_REG_R10, pointer)
+            arm.emu_start(BASE + 0x81D680, BASE + 0x81D690, count=4)
+            assert arm.reg_read(UC_ARM_REG_R1) == (-cost & 0xffffffff), record['Name']
+
     for (vw, vh), scale, points in scenarios:
         items.clear(); sizes.clear()
         snapshots = {}
@@ -397,5 +416,6 @@ def verify(apk, obb):
 if __name__ == '__main__':
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('apk'); parser.add_argument('obb')
+    parser.add_argument('mod_archives', nargs='*', help='Mod ZIPs containing desktop research definitions')
     args = parser.parse_args()
-    verify(args.apk, args.obb)
+    verify(args.apk, args.obb, args.mod_archives)

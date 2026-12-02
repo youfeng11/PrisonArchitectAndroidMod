@@ -382,6 +382,8 @@
     "DESKTOP_RESEARCH_HIDE_HOOK": "0x4621b0",
     "DESKTOP_RESEARCH_CLOSE_HOOK": "0x820ab8",
     "DESKTOP_RESEARCH_IMPORTS": {
+      "research_item": "0xa44e74",
+      "research_item_count": "0xa44500",
       "desktop_widget_centre": "0x704afc",
       "desktop_widget_size": "0x3ac0e8",
       "original_popup_lines": "0xb0e984",
@@ -406,25 +408,6 @@
       "desktop_widget_input": "0x700240",
       "desktop_widget_children": "0x70273c"
     },
-    "MOD_RESEARCH_JSON_HOOK": "0x461da0",
-    "MOD_RESEARCH_IMPORTS": {
-      "json_construct": "0xb9c770",
-      "json_construct_text": "0xb9c8fc",
-      "json_construct_int": "0xb9c854",
-      "json_construct_real": "0xb9c8d0",
-      "json_destroy": "0xb9ce54",
-      "json_swap": "0xb9cf7c",
-      "json_member": "0xb9f07c",
-      "json_index": "0xb9ebe0",
-      "json_size": "0xb9e7cc",
-      "json_is_array": "0xb9e8f8",
-      "json_append": "0xb9f5c0",
-      "json_text": "0xb9d480",
-      "json_real": "0xb9e188",
-      "research_item": "0xa44e74",
-      "research_item_count": "0xa44500",
-      "read_research_json_original": "0x3ac79c"
-    },
     "PROGRAM_ENTRY_HOOK": "0x6b35c0",
     "PROGRAM_UI_IMPORTS": {
       "original_program_entry": "0x6b3d7c",
@@ -432,16 +415,8 @@
       "widget_consume_input": "0x7003e8",
       "release_widget_reference": "0x3abc50"
     },
-    "RESEARCH_PLACEMENT_STATE": "0xf7a71c",
-    "RESEARCH_PLACEMENT_STATE_SIZE": "0x8",
-    "DESKTOP_RESEARCH_CONTROLS_STATE": "0xf7a724",
-    "DESKTOP_RESEARCH_CONTROLS_STATE_SIZE": "0x8",
-    "RESEARCH_WIDGET_ATTACH_HOOK": "0x462030",
-    "RESEARCH_PLACEMENT_IMPORTS": {
-      "original_add_research_widget": "0x701820",
-      "research_widget_id": "0x45ff28",
-      "scale_research_widget": "0x6ffba0"
-    }
+    "DESKTOP_RESEARCH_CONTROLS_STATE": "0xf7a71c",
+    "DESKTOP_RESEARCH_CONTROLS_STATE_SIZE": "0x8"
   },
   "linkSymbols": {
     "desktop_window_manager_slot": "0xf77258",
@@ -460,7 +435,7 @@
     "desktop_widget_visible": "0x700220",
     "desktop_widget_input": "0x700240",
     "desktop_widget_children": "0x70273c",
-    "desktop_research_controls_data": "0xf7a724",
+    "desktop_research_controls_data": "0xf7a71c",
     "desktop_mobile_hide_continue": "0x4621b4",
 
     "desktop_dialog_render": "0xb0265c",
@@ -633,30 +608,12 @@
     "lua_getfield": "0x3d0688",
     "luaL_register": "0x3d0760",
     "cancel_work_job": "0x3cb000",
-    "json_construct": "0xb9c770",
-    "json_construct_text": "0xb9c8fc",
-    "json_construct_int": "0xb9c854",
-    "json_construct_real": "0xb9c8d0",
-    "json_destroy": "0xb9ce54",
-    "json_swap": "0xb9cf7c",
-    "json_member": "0xb9f07c",
-    "json_index": "0xb9ebe0",
-    "json_size": "0xb9e7cc",
-    "json_is_array": "0xb9e8f8",
-    "json_append": "0xb9f5c0",
-    "json_text": "0xb9d480",
-    "json_real": "0xb9e188",
     "research_item": "0xa44e74",
     "research_item_count": "0xa44500",
-    "read_research_json_original": "0x3ac79c",
     "original_program_entry": "0x6b3d7c",
     "widget_child": "0x3abc38",
     "widget_consume_input": "0x7003e8",
-    "release_widget_reference": "0x3abc50",
-    "original_add_research_widget": "0x701820",
-    "research_widget_id": "0x45ff28",
-    "scale_research_widget": "0x6ffba0",
-    "research_placement_data": "0xf7a71c"
+    "release_widget_reference": "0x3abc50"
   },
   "patches": [
     {
@@ -1306,23 +1263,9 @@
       "condition": 14
     },
     {
-      "address": "0x461da0",
-      "expected": "0xebfd2a7d",
-      "target": "read_mod_research_json",
-      "link": true,
-      "condition": 14
-    },
-    {
       "address": "0x6b35c0",
       "expected": "0xebf43d88",
       "target": "create_scrollable_program_entry",
-      "link": true,
-      "condition": 14
-    },
-    {
-      "address": "0x462030",
-      "expected": "0xebfd2811",
-      "target": "add_sized_research_widget_hook",
       "link": true,
       "condition": 14
     },
