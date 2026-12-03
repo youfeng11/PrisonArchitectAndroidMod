@@ -144,9 +144,7 @@ internal fun NativeModsScreen(
             slideInHorizontally(tween(300)) { it } togetherWith slideOutHorizontally(tween(300)) { -it / 4 }
         },
         popTransitionSpec = { workshopBackTransition() },
-        predictivePopTransitionSpec = { edge ->
-            workshopBackTransition(if (edge == androidx.activity.BackEventCompat.EDGE_RIGHT) -1 else 1)
-        },
+        predictivePopTransitionSpec = { workshopBackTransition() },
         entryProvider = entryProvider {
         entry<Workshop> {
             WorkshopBrowser(
@@ -166,9 +164,9 @@ internal fun NativeModsScreen(
     })
 }
 
-private fun workshopBackTransition(direction: Int = 1) =
-    (slideInHorizontally(tween(300)) { -direction * it / 4 } togetherWith
-        slideOutHorizontally(tween(300)) { direction * it }).apply { targetContentZIndex = -1f }
+private fun workshopBackTransition() =
+    slideInHorizontally(tween(300)) { -it / 4 } togetherWith
+        slideOutHorizontally(tween(300)) { it }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
