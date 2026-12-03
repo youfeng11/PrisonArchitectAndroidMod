@@ -137,7 +137,7 @@ internal class NativeModStore @JvmOverloads constructor(
             extract(download, content)
             Files.delete(download) // Keep only the extracted content while the dialog is open.
             progress.accept("REPAIR_MATERIALS")
-            repairModMaterialsIfPossible(content)
+            repairModMaterialsIfPossible(content, freshImport = true)
             progress.accept("READ_MANIFEST")
             val manifest = content.resolve(MANIFEST)
             val rawText = readSmallText(manifest, 64 * 1024)
@@ -383,7 +383,11 @@ internal class NativeModStore @JvmOverloads constructor(
         private val FIELD_DELIMITER = Regex("[ \\t]+")
         private val METADATA_KEYS = setOf("Author", "Version", "Date", "Description", "RequiredDLC")
 
-        private fun repairModMaterialsIfPossible(mod: Path) {
+        private fun materialsStamp(path: Path?): String =
+            if (path == null || !Files.isRegularFile(path, NOFOLLOW_LINKS)) "-" else
+                "${Files.size(path)}:${Files.getLastModifiedTime(path, NOFOLLOW_LINKS)}"
+
+        private fun repairModMaterialsIfPossible(mod: Path, freshImport: Boolean = false) {
             try {
                 val data = child(mod, "data") ?: return
                 val materials = child(data, "materials.txt") ?: data.resolve("materials.txt")
@@ -393,14 +397,24 @@ internal class NativeModStore @JvmOverloads constructor(
                 }
                 val repaired = MaterialDefinitionRepair.repairNestedSprites(source)
                 if (repaired != null) writeAtomically(materials, repaired)
-                val overlay = child(data, "materials_dlc.txt") ?: return
-                if (!Files.isRegularFile(overlay, NOFOLLOW_LINKS) || Files.size(overlay) !in 1..MAX_MATERIALS) return
-                val merged = MobileCallouts.merge(repaired ?: source, Files.readAllBytes(overlay))
-                if (merged != null && merged.size <= MAX_MATERIALS) writeAtomically(materials, merged)
+                if (overlay != null && Files.isRegularFile(overlay, NOFOLLOW_LINKS) && Files.size(overlay) in 1..MAX_MATERIALS) {
+                    val desktop = Files.readAllBytes(overlay)
+                    if (!source.contentEquals(desktop)) {
+                        val merged = MobileCallouts.merge(repaired ?: source, desktop)
+                        if (merged != null && merged.size <= MAX_MATERIALS) writeAtomically(materials, merged)
+                    }
+                }
+                writeAtomically(marker, stamp().toByteArray())
             } catch (_: IOException) {
                 // The original material file stays in place on a failed read or write.
             } catch (_: RuntimeException) {
                 // Skip definitions the repair cannot safely interpret.
+                val overlay = child(data, "materials_dlc.txt")
+                if (Files.notExists(materials, NOFOLLOW_LINKS) && overlay == null) return
+                val marker = mod.resolve(".patools-materials-v1")
+                fun stamp() = "${materialsStamp(materials)}|${materialsStamp(overlay)}"
+                if (!freshImport && Files.isRegularFile(marker, NOFOLLOW_LINKS) && Files.size(marker) < 256 &&
+                    readSmallText(marker, 256) == stamp()) return
             }
         }
 
