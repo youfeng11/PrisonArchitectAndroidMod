@@ -1,5 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="ws_clear_search">清除搜索</string>
+    <string name="ws_back">返回</string>
+    <string name="ws_trending">热门</string>
+    <string name="ws_recent">最新</string>
+    <string name="ws_subscribed">最多订阅</string>
+    <string name="ws_subscribers">%1$,d 人订阅</string>
+    <string name="mods_workshop_browse">创意工坊</string>
+    <string name="mods_workshop_paste">输入链接</string>
+    <string name="mods_workshop_search">搜索模组</string>
+    <string name="mods_workshop_search_go">搜索</string>
+    <string name="mods_workshop_list_error">无法加载创意工坊列表。</string>
+    <string name="mods_workshop_retry_list">重试</string>
+    <string name="mods_workshop_empty">没有找到模组。</string>
+    <string name="mods_workshop_previous">上一页</string>
+    <string name="mods_workshop_next">下一页</string>
     <string name="mods_workshop_details_error">无法从 Steam 查询模组信息。可以切换网络后重试，或从本地导入已下载的模组包。</string>
     <string name="mods_workshop_file_error">已找到模组，但未能从 Steam 文件服务器完成下载。可以切换网络后重新下载，或从本地导入。</string>
     <string name="mods_workshop_retry">重新下载</string>

@@ -10,6 +10,7 @@ import java.net.URI
 import java.net.URL
 import java.net.UnknownHostException
 import okhttp3.FormBody
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit.MILLISECONDS
@@ -32,6 +33,48 @@ internal object SteamWorkshop {
     class Unavailable : IOException("Steam did not provide a public download for this Prison Architect item")
     enum class Stage { DETAILS, FILE }
     class ConnectionFailure(val stage: Stage, cause: IOException) : IOException("Steam ${stage.name}: ${cause.message}", cause)
+
+    @kotlinx.serialization.Serializable
+    data class Item(val id: String, val title: String, val description: String, val cover: String?, val subscriptions: Long)
+    data class Page(val items: List<Item>, val lastPage: Int)
+
+    fun browse(search: String, page: Int, language: String, sort: String = "trend"): Page {
+        val url = "https://steamcommunity.com/workshop/browse/".toHttpUrl().newBuilder()
+            .addQueryParameter("appid", "233450").addQueryParameter("requiredtags[]", "mod")
+            .addQueryParameter("browsesort", if (search.isBlank()) sort else "textsearch")
+            .addQueryParameter("searchtext", search).addQueryParameter("p", page.toString())
+            .addQueryParameter("l", language).build()
+        return connectWithRetry(Stage.DETAILS) { client ->
+            WattWorkshop.execute(client, Request.Builder().url(url).build()).use { response ->
+                if (!response.isSuccessful) throw IOException("Workshop HTTP ${response.code}")
+                parseBrowsePage(response.body.string())
+            }
+        }
+    }
+
+    private val browseData = Regex("""<script\b[^>]*\bid="valve-ssr-data"[^>]*>(.*?)</script>""", RegexOption.DOT_MATCHES_ALL)
+
+    private fun parseBrowsePage(html: String): Page {
+        val payload = browseData.find(html)?.groupValues?.get(1) ?: throw IOException("Missing Workshop page data")
+        val data = JSONObject(payload).getJSONObject("renderContext").getString("queryData")
+        val queries = JSONObject(data).getJSONArray("queries")
+        for (i in 0 until queries.length()) {
+            val result = queries.getJSONObject(i).getJSONObject("state").optJSONObject("data") ?: continue
+            val rows = result.optJSONArray("results") ?: continue
+            if (!result.has("total_pages")) continue
+            val items = buildList {
+                for (j in 0 until rows.length()) {
+                    val row = rows.getJSONObject(j)
+                    val id = itemId(row.optString("publishedfileid")) ?: continue
+                    if (row.optInt("consumer_appid") == 233450) add(Item(id, row.getString("title"),
+                        row.optString("short_description"), steamFileUrl(row.optString("preview_url"))?.toString(),
+                        row.optLong("subscriptions")))
+                }
+            }
+            return Page(items, result.getInt("total_pages"))
+        }
+        throw IOException("Missing Workshop results")
+    }
 
     private fun <T> connectWithRetry(stage: Stage, action: (OkHttpClient) -> T): T {
         var retried = false

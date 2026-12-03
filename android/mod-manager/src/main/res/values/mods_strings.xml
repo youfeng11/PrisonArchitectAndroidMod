@@ -1,5 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="ws_clear_search">Clear search</string>
+    <string name="ws_back">Back</string>
+    <string name="ws_trending">Trending</string>
+    <string name="ws_recent">Newest</string>
+    <string name="ws_subscribed">Most subscribed</string>
+    <string name="ws_subscribers">%1$,d subscribers</string>
+    <string name="mods_workshop_browse">Steam Workshop</string>
+    <string name="mods_workshop_paste">Enter link</string>
+    <string name="mods_workshop_search">Search mods</string>
+    <string name="mods_workshop_search_go">Search</string>
+    <string name="mods_workshop_list_error">Could not load the Workshop list.</string>
+    <string name="mods_workshop_retry_list">Retry</string>
+    <string name="mods_workshop_empty">No mods found.</string>
+    <string name="mods_workshop_previous">Previous</string>
+    <string name="mods_workshop_next">Next</string>
     <string name="mods_workshop_details_error">Could not retrieve the mod details from Steam. Try another network or import a downloaded mod from your device.</string>
     <string name="mods_workshop_file_error">The mod was found, but the download from the Steam file server did not finish. Try another network or import a local copy.</string>
     <string name="mods_workshop_retry">Retry download</string>

@@ -38,6 +38,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.NavDisplay
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
+import kotlinx.serialization.Serializable
+
+@Serializable private data object Manager : NavKey
+@Serializable private data object Workshop : NavKey
+@Serializable private data class WorkshopDetail(val item: SteamWorkshop.Item) : NavKey
 
 internal data class NativeModsUiState(
     val mods: List<NativeModStore.InstalledMod>,
@@ -75,6 +88,8 @@ internal fun NativeModsScreen(
     var removing by rememberSaveable { mutableStateOf<String?>(null) }
     var details by rememberSaveable { mutableStateOf<String?>(null) }
     var workshopInput by rememberSaveable { mutableStateOf<String?>(null) }
+    val stack = rememberNavBackStack(Manager)
+    val listing = remember(Workshop in stack) { WorkshopListing() }
 
     LaunchedEffect(state.importPending) {
         if (state.importPending) {
@@ -123,14 +138,45 @@ internal fun NativeModsScreen(
             },
         )
     }
+    val back = { if (stack.size > 1) stack.removeAt(stack.lastIndex); Unit }
+    NavDisplay(backStack = stack, onBack = back,
+        transitionSpec = {
+            slideInHorizontally(tween(300)) { it } togetherWith slideOutHorizontally(tween(300)) { -it / 4 }
+        },
+        popTransitionSpec = { workshopBackTransition() },
+        predictivePopTransitionSpec = { edge ->
+            workshopBackTransition(if (edge == androidx.activity.BackEventCompat.EDGE_RIGHT) -1 else 1)
+        },
+        entryProvider = entryProvider {
+        entry<Workshop> {
+            WorkshopBrowser(state, listing, onBack = back, onPaste = { workshopInput = "" },
+                onSelect = { stack.add(WorkshopDetail(it)) })
+        }
+        entry<WorkshopDetail> { route ->
+            WorkshopDetails(route.item, state, back, actions.downloadWorkshop)
+        }
+        entry<Manager> {
+            ManagerHome(state, actions, snackbar, reorder, { details = it }, { removing = it }, { stack.add(Workshop) })
+        }
+    })
+}
+
+private fun workshopBackTransition(direction: Int = 1) =
+    (slideInHorizontally(tween(300)) { -direction * it / 4 } togetherWith
+        slideOutHorizontally(tween(300)) { direction * it }).apply { targetContentZIndex = -1f }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ManagerHome(state: NativeModsUiState, actions: NativeModsActions, snackbar: SnackbarHostState,
+                        reorder: ModReorderState, details: (String) -> Unit, remove: (String) -> Unit, browse: () -> Unit) {
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.mods_title)) },
                 actions = {
-                    IconButton(enabled = state.canEdit, onClick = { workshopInput = "" }) {
-                        Icon(painterResource(R.drawable.ic_workshop_download), contentDescription = stringResource(R.string.mods_workshop))
+                    IconButton(enabled = state.canEdit, onClick = browse) {
+                        Icon(painterResource(R.drawable.ms_storefront_24), contentDescription = stringResource(R.string.mods_workshop_browse))
                     }
                     IconButton(onClick = actions.openRepository) {
                         Icon(painterResource(R.drawable.ic_github), contentDescription = stringResource(R.string.mods_open_repository))
@@ -145,8 +191,8 @@ internal fun NativeModsScreen(
             state = state,
             actions = actions,
             reorder = reorder,
-            showDetails = { details = it.directory.fileName.toString() },
-            requestRemoval = { removing = it.directory.fileName.toString() },
+            showDetails = { details(it.directory.fileName.toString()) },
+            requestRemoval = { remove(it.directory.fileName.toString()) },
             modifier = Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets),
         )
     }
