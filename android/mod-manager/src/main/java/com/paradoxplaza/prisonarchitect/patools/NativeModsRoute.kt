@@ -36,6 +36,7 @@ internal fun NativeModsRoute(model: NativeModsModel, pickMod: () -> Unit, openGa
                 message = stringResource(failure.notice.resource, *failure.notice.args),
                 details = failure.details,
                 onClose = model::dismissError,
+                onRetry = if (failure.workshopId != null) model::retryWorkshop else null,
             )
         }
         if (review != null) {

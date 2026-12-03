@@ -106,6 +106,10 @@ keytool -genkeypair -keystore signing/prisonarchitect.p12 -storetype PKCS12 -ali
 
 点模组管理页右上角的下载图标，粘贴 Steam 创意工坊条目链接或数字编号，即可下载《监狱建筑师》的公开模组。下载完成后会显示安装确认、同名覆盖提示和检测到的 DLC 依赖。此入口依赖 Steam 为条目提供公开的文件直链。
 
+查询 Steam 条目信息或连接文件服务器发生短暂网络故障时，管理器会自动重试一次。文件传输中断时会清理未完成的下载；可在错误弹窗点「重新下载」沿用原编号，也可切换网络或从本地导入原包。
+
+工坊下载默认使用系统解析。遇到连接或解析故障时，重试会使用 [Watt Toolkit 的 DNS 预设](https://github.com/BeyondDimension/SteamTools/blob/8a4a2b32831b8e16c0d6f4ca83fafb344d955669/src/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy/Services/Net/IDnsAnalysisService.Constants.cs)，通过 DNSPod 和阿里 DNS 的 HTTPS 接口查询当前 Steam 域名。OkHttp 在候选地址间尝试连接，并以原域名校验服务器证书。查询仅涉及工坊接口、文件或封面服务器的域名；无需安装 Watt、启动 VPN 或修改系统 hosts。
+
 管理页会在安装或覆盖前离线检查 DLC 依赖。模组作者可在根清单中写入 `RequiredDLC "Going Green; Island Bound"`，这是本管理器约定的可选字段。管理页也识别说明里的常见中英文依赖声明。仅发现 `data/materials_dlc.txt`、`data/objects_d11_2.png` 或 `data/prefabs_dlc.txt` 时，卡片会提示「可能依赖 DLC」，详情列出对应文件。仅在 Steam 创意工坊页面声明的依赖，离线导入时无法识别。
 
 有警告时可以取消或继续导入。取消会丢弃暂存内容，原有模组和启用顺序保持不变。安装后，警告也会显示在模组卡片和详情中。

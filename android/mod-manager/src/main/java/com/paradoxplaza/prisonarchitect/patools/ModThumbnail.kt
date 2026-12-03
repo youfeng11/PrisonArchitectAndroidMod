@@ -75,12 +75,12 @@ private fun readThumbnail(directory: Path, pixels: Int): Bitmap? {
                         Files.isRegularFile(it, NOFOLLOW_LINKS)
                 }.sorted().findFirst().orElse(null)
             }
-        } ?: return null
+        } ?: directory.resolve(NativeModStore.WORKSHOP_COVER).takeIf { Files.isRegularFile(it, NOFOLLOW_LINKS) } ?: return null
 
         val path = file.toString()
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(path, options)
-        if (options.outMimeType != "image/png" || options.outWidth <= 0 || options.outHeight <= 0) return null
+        if (options.outWidth <= 0 || options.outHeight <= 0) return null
         val longestEdge = maxOf(options.outWidth, options.outHeight)
         var sample = 1
         while (longestEdge / sample / 2 >= pixels) sample *= 2

@@ -23,6 +23,7 @@ class NativeModsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        okhttp3.OkHttp.initialize(applicationContext)
         model = ViewModelProvider.create(this, viewModelFactory {
             initializer { NativeModsModel(applicationContext) }
         })[NativeModsModel::class]

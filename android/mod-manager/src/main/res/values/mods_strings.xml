@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mods_workshop_network_error">Download failed. Check your connection to Steam and try again.</string>
+    <string name="mods_workshop_details_error">Could not retrieve the mod details from Steam. Try another network or import a downloaded mod from your device.</string>
+    <string name="mods_workshop_file_error">The mod was found, but the download from the Steam file server did not finish. Try another network or import a local copy.</string>
+    <string name="mods_workshop_retry">Retry download</string>
     <string name="mods_workshop">Download from Steam Workshop</string>
     <string name="mods_workshop_link">Workshop link or item ID</string>
     <string name="mods_workshop_download">Download</string>

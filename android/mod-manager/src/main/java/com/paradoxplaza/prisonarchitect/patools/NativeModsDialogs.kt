@@ -21,7 +21,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun ModErrorDialog(message: String, details: String, onClose: () -> Unit) {
+internal fun ModErrorDialog(message: String, details: String, onClose: () -> Unit, onRetry: (() -> Unit)? = null) {
     val context = LocalContext.current
     val title = stringResource(R.string.mods_error_title)
     AlertDialog(
@@ -34,6 +34,7 @@ internal fun ModErrorDialog(message: String, details: String, onClose: () -> Uni
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(message)
+                    if (onRetry != null) TextButton(onClick = onRetry) { Text(stringResource(R.string.mods_workshop_retry)) }
                     if (details.isNotBlank()) Text(
                         details,
                         style = MaterialTheme.typography.bodySmall,

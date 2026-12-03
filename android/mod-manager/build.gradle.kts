@@ -46,4 +46,5 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     add("previewImplementation", "androidx.compose.ui:ui-tooling")
     implementation(libarchive)
+    implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:5.5.1")
 }

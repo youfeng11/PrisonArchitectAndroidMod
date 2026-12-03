@@ -17,6 +17,8 @@
 
 ## 构建依赖
 
+工坊下载使用 [OkHttp 和 DNS over HTTPS 模块](https://github.com/square/okhttp)（Apache-2.0）。备用 DNS 服务地址参考 [Watt Toolkit 的解析器预设](https://github.com/BeyondDimension/SteamTools/blob/8a4a2b32831b8e16c0d6f4ca83fafb344d955669/src/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy/Services/Net/IDnsAnalysisService.Constants.cs)。
+
 模组导入使用 [libarchive-android](https://github.com/zhanghai/libarchive-android)（Apache-2.0）及其中的 [libarchive 和解码库](https://github.com/zhanghai/libarchive-android#libarchive-android)。
 
 Gradle、Android 工具链、AndroidX、smali 以及 Python 测试依赖由各自渠道获取，并适用各自的许可证。版本和依赖项见 [构建说明](game/README.md)、Compose 的构建文件及 [requirements.txt](requirements.txt)。

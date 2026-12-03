@@ -27,7 +27,7 @@ internal class NativeModsModel(private val context: Context) : ViewModel() {
     class Notice(@StringRes val resource: Int, vararg arguments: String) {
         val args = arguments
     }
-    class OperationError(val notice: Notice, val details: String)
+    class OperationError(val notice: Notice, val details: String, val workshopId: String? = null)
     private data class ImportRequest(val uri: Uri, val confirm: Boolean)
 
     private val diagnostics = ModImportDiagnostics(context)
@@ -111,7 +111,7 @@ internal class NativeModsModel(private val context: Context) : ViewModel() {
         var staged: NativeModStore.PreparedImport? = null
         try {
             withContext(Dispatchers.IO) {
-                SteamWorkshop.download(id) { staged = store.prepare(it) }
+                SteamWorkshop.download(id) { archive, cover -> staged = store.prepare(archive, cover) }
             }
             diagnostics.complete()
             installReview = checkNotNull(staged)
@@ -119,11 +119,11 @@ internal class NativeModsModel(private val context: Context) : ViewModel() {
         } catch (failure: SteamWorkshop.Unavailable) {
             reportFailure(failure, R.string.mods_workshop_unavailable)
         } catch (failure: SteamWorkshop.ConnectionFailure) {
-            reportFailure(failure, R.string.mods_workshop_network_error)
-        } catch (failure: java.net.SocketException) {
-            reportFailure(failure, R.string.mods_workshop_network_error)
-        } catch (failure: java.net.SocketTimeoutException) {
-            reportFailure(failure, R.string.mods_workshop_network_error)
+            val reason = when (failure.stage) {
+                SteamWorkshop.Stage.DETAILS -> R.string.mods_workshop_details_error
+                SteamWorkshop.Stage.FILE -> R.string.mods_workshop_file_error
+            }
+            reportFailure(failure, reason, workshopId = id)
         } finally {
             staged?.let { withContext(NonCancellable + Dispatchers.IO) { it.close() } }
         }
@@ -224,9 +224,16 @@ internal class NativeModsModel(private val context: Context) : ViewModel() {
         startPendingImport()
     }
 
-    private fun reportFailure(failure: Throwable, @StringRes resource: Int, vararg arguments: String) {
+    fun retryWorkshop() {
+        val id = operationError?.workshopId ?: return
+        if (busy) return
+        operationError = null
+        downloadWorkshop(id)
+    }
+
+    private fun reportFailure(failure: Throwable, @StringRes resource: Int, vararg arguments: String, workshopId: String? = null) {
         Log.e("PAToolsMods", "Mod operation failed", failure)
-        operationError = OperationError(Notice(resource, *arguments), diagnostics.describe(failure))
+        operationError = OperationError(Notice(resource, *arguments), diagnostics.describe(failure), workshopId)
         diagnostics.complete()
     }
 

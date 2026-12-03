@@ -125,7 +125,8 @@ internal class NativeModStore @JvmOverloads constructor(
     }
 
     @Throws(IOException::class)
-    fun prepare(input: InputStream): PreparedImport {
+    @JvmOverloads
+    fun prepare(input: InputStream, workshopCover: (() -> InputStream)? = null): PreparedImport {
         cleanAbandonedImportsOnFirstUse()
         progress.accept("COPY_ARCHIVE")
         val staging = Files.createTempDirectory(files, STAGING_PREFIX)
@@ -147,6 +148,18 @@ internal class NativeModStore @JvmOverloads constructor(
             val metadata = manifestMetadata(text)
             val name = metadata.getValue("Name")
             val warning = ModDlcWarning.detect(content, metadata)
+            if (workshopCover != null && Files.notExists(content.resolve(THUMBNAIL))) {
+                val cover = content.resolve(WORKSHOP_COVER)
+                if (Files.notExists(cover)) {
+                    try {
+                        workshopCover().use { image ->
+                            Files.newOutputStream(cover).use { output -> copy(image, output, 8L * 1024 * 1024) }
+                        }
+                    } catch (_: IOException) {
+                        Files.deleteIfExists(cover)
+                    }
+                }
+            }
             progress.accept("CHECK_INSTALLED")
             val result = PreparedImport(name, warning, installedTarget(name), staging)
             prepared = true
@@ -376,6 +389,7 @@ internal class NativeModStore @JvmOverloads constructor(
         private const val MAX_SELECTION = 4096
         private const val MANIFEST = "manifest.txt"
         const val THUMBNAIL = "thumbnail.png"
+        const val WORKSHOP_COVER = ".patools-workshop-cover"
         private const val LANGUAGE_DIRECTORY = "data/language/"
         private const val LANGUAGE_MANIFEST = LANGUAGE_DIRECTORY + MANIFEST
         private const val MAX_MATERIALS = 8L * 1024 * 1024
@@ -391,6 +405,12 @@ internal class NativeModStore @JvmOverloads constructor(
             try {
                 val data = child(mod, "data") ?: return
                 val materials = child(data, "materials.txt") ?: data.resolve("materials.txt")
+                val overlay = child(data, "materials_dlc.txt")
+                if (Files.notExists(materials, NOFOLLOW_LINKS) && overlay == null) return
+                val marker = mod.resolve(".patools-materials-v1")
+                fun stamp() = "${materialsStamp(materials)}|${materialsStamp(overlay)}"
+                if (!freshImport && Files.isRegularFile(marker, NOFOLLOW_LINKS) && Files.size(marker) < 256 &&
+                    readSmallText(marker, 256) == stamp()) return
                 val source = if (Files.notExists(materials, NOFOLLOW_LINKS)) byteArrayOf() else {
                     if (!Files.isRegularFile(materials, NOFOLLOW_LINKS) || Files.size(materials) > MAX_MATERIALS) return
                     Files.readAllBytes(materials)
@@ -409,12 +429,6 @@ internal class NativeModStore @JvmOverloads constructor(
                 // The original material file stays in place on a failed read or write.
             } catch (_: RuntimeException) {
                 // Skip definitions the repair cannot safely interpret.
-                val overlay = child(data, "materials_dlc.txt")
-                if (Files.notExists(materials, NOFOLLOW_LINKS) && overlay == null) return
-                val marker = mod.resolve(".patools-materials-v1")
-                fun stamp() = "${materialsStamp(materials)}|${materialsStamp(overlay)}"
-                if (!freshImport && Files.isRegularFile(marker, NOFOLLOW_LINKS) && Files.size(marker) < 256 &&
-                    readSmallText(marker, 256) == stamp()) return
             }
         }
 
