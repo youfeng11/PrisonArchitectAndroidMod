@@ -13,6 +13,7 @@ private val sampleMods = listOf(
 )
 
 private val previewActions = NativeModsActions(
+    openRepository = {},
     pickMod = {},
     refresh = {},
     enable = { _, _ -> },

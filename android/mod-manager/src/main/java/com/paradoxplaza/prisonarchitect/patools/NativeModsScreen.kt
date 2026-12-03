@@ -20,6 +20,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
@@ -54,6 +57,7 @@ internal class NativeModsActions(
     val move: (NativeModStore.InstalledMod, Int) -> Unit,
     val remove: (NativeModStore.InstalledMod) -> Unit,
     val play: () -> Unit,
+    val openRepository: () -> Unit,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -95,6 +99,11 @@ internal fun NativeModsScreen(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.mods_title)) },
+                actions = {
+                    IconButton(onClick = actions.openRepository) {
+                        Icon(painterResource(R.drawable.ic_github), contentDescription = stringResource(R.string.mods_open_repository))
+                    }
+                },
                 windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
             )
         },

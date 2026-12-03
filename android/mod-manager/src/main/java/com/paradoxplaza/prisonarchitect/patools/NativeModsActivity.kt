@@ -39,6 +39,7 @@ class NativeModsActivity : ComponentActivity() {
                 model = model,
                 pickMod = ::pickMod,
                 openGame = ::openGame,
+                openRepository = ::openRepository,
             )
         }
     }
@@ -87,6 +88,15 @@ class NativeModsActivity : ComponentActivity() {
         } catch (_: ActivityNotFoundException) {
             model.onArchivePicked(null)
             model.error(R.string.mods_picker_unavailable)
+        }
+    }
+
+    private fun openRepository() {
+        val repository = Uri.parse("https://github.com/youfeng11/PrisonArchitectAndroidMod")
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, repository))
+        } catch (_: ActivityNotFoundException) {
+            model.error(R.string.mods_browser_unavailable)
         }
     }
 

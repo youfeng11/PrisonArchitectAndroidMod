@@ -100,9 +100,9 @@ keytool -genkeypair -keystore signing/prisonarchitect.p12 -storetype PKCS12 -ali
 
 ## 游戏内模组管理
 
-游戏 APK 在启动器中的「监狱建筑师模组」入口使用 Jetpack Compose。可导入带 `manifest.txt` 的 ZIP、RAR（RAR4 或 RAR5）、7z、TAR、TAR.GZ、TAR.BZ2 和 TAR.XZ。导入按压缩包内容识别格式，这些压缩包也可以使用 `.mod` 后缀。请使用单卷、无密码的压缩包。模组可直接启停、调整顺序或删除。改动在下次启动游戏时生效。改动时的游戏界面仍在前台或后台时，模组页会在重启前提醒保存；游戏已经关闭或没有待应用的改动时，点「进入游戏」会直接打开或返回游戏。
+游戏 APK 在启动器中的「PA 模组管理」入口使用 Jetpack Compose。可导入带 `manifest.txt` 的 ZIP、RAR（RAR4 或 RAR5）、7z、TAR、TAR.GZ、TAR.BZ2 和 TAR.XZ。导入按压缩包内容识别格式，这些压缩包也可以使用 `.mod` 后缀。请使用单卷、无密码的压缩包。模组可直接启停、调整顺序或删除。改动在下次启动游戏时生效。改动时的游戏界面仍在前台或后台时，模组页会在重启前提醒保存；游戏已经关闭或没有待应用的改动时，点「进入游戏」会直接打开或返回游戏。
 
-也可以在文件管理器选中压缩包，通过「打开方式」选择「监狱建筑师模组」，然后确认导入。
+也可以在文件管理器选中压缩包，通过「打开方式」选择「PA 模组管理」，然后确认导入。
 
 管理页会在安装或覆盖前离线检查 DLC 依赖。模组作者可在根清单中写入 `RequiredDLC "Going Green; Island Bound"`，这是本管理器约定的可选字段。管理页也识别说明里的常见中英文依赖声明。仅发现 `data/materials_dlc.txt`、`data/objects_d11_2.png` 或 `data/prefabs_dlc.txt` 时，卡片会提示「可能依赖 DLC」，详情列出对应文件。仅在 Steam 创意工坊页面声明的依赖，离线导入时无法识别。
 

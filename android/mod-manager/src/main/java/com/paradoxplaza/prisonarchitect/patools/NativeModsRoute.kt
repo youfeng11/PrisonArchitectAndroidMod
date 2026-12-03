@@ -16,7 +16,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 
 @Composable
-internal fun NativeModsRoute(model: NativeModsModel, pickMod: () -> Unit, openGame: () -> Unit) {
+internal fun NativeModsRoute(model: NativeModsModel, pickMod: () -> Unit, openGame: () -> Unit, openRepository: () -> Unit) {
     val review = model.installReview
     val canEdit = !model.busy && !model.pickingArchive && review == null
     val snackbar = remember { SnackbarHostState() }
@@ -80,6 +80,7 @@ internal fun NativeModsRoute(model: NativeModsModel, pickMod: () -> Unit, openGa
                 move = model::move,
                 remove = model::remove,
                 play = { model.play(openGame) },
+                openRepository = openRepository,
             ),
             snackbar = snackbar,
         )

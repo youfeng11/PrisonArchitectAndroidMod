@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mods_launcher_label">监狱建筑师模组</string>
+    <string name="mods_open_repository">打开 GitHub 仓库</string>
+    <string name="mods_browser_unavailable">没有可打开 GitHub 链接的应用。</string>
+    <string name="mods_launcher_label">PA 模组管理</string>
     <string name="mods_title">模组管理</string>
     <string name="mods_import">导入模组</string>
     <string name="mods_enabled_count">%1$d/%2$d 已启用</string>

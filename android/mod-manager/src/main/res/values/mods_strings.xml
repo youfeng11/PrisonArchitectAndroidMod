@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mods_launcher_label">Prison Architect Mods</string>
+    <string name="mods_open_repository">Open GitHub repository</string>
+    <string name="mods_browser_unavailable">No app can open the GitHub link.</string>
+    <string name="mods_launcher_label">PA Mod Manager</string>
     <string name="mods_title">Mod Manager</string>
     <string name="mods_import">Import mod</string>
     <string name="mods_enabled_count">%1$d of %2$d enabled</string>

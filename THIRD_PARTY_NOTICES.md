@@ -7,6 +7,10 @@
 - [上游项目](https://github.com/google/material-design-icons)
 - [随本项目提供的许可证文本](licenses/Material-Symbols-Apache-2.0.txt)
 
+## GitHub Octicons
+
+模组页的 GitHub 按钮使用 [Octicons 的 mark-github-24](https://github.com/primer/octicons/blob/v19.22.0/icons/mark-github-24.svg)，采用 [MIT 许可证](licenses/Octicons-MIT.txt)。
+
 ## Gradle Wrapper
 
 根目录的 Gradle Wrapper 脚本及 JAR 来自 Gradle 9.6.0，随附 [许可证](licenses/Gradle-LICENSE.txt) 和 [NOTICE](licenses/Gradle-NOTICE.txt)。分发包校验值固定在 Wrapper 配置中。
