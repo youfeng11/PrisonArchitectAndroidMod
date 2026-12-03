@@ -5,6 +5,7 @@ import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.tasks.Classpath
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.TaskAction
+import org.gradle.api.tasks.options.Option
 import org.gradle.process.ExecOperations
 import java.nio.file.Files
 import javax.inject.Inject
@@ -13,6 +14,9 @@ abstract class ModStoreCheck : DefaultTask() {
     @get:Classpath abstract val testRuntime: ConfigurableFileCollection
     @get:InputFiles abstract val archives: ConfigurableFileCollection
     @get:Inject abstract val processes: ExecOperations
+
+    @Option(option = "archive", description = "Test a local mod archive; repeat for multiple mods.")
+    fun selectArchives(paths: List<String>) = archives.setFrom(paths)
 
     @TaskAction fun verify() {
         val testPackage = "com.paradoxplaza.prisonarchitect.patools"

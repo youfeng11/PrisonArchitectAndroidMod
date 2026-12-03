@@ -6,6 +6,21 @@
 
 模组自身的错误单独记录。依赖桌面版特有操作、缺失的 DLC 系统或作者尚未完成的功能，不承诺完整运行。
 
+## 2026-12-03 Steam 创意工坊样本
+
+六个原包均通过导入，包中的 Lua 脚本在安装后与原文件逐字节一致。以下结果来自 v49 游戏代码的离线检查。
+
+| 原包 | 离线结果 |
+| --- | --- |
+| [Grants Mod](https://steamcommunity.com/sharedfiles/filedetails/?id=208612813) | 游戏 Lua 虚拟机执行原脚本，记录到 69 次补助注册。与 AGC 同时启用时，列表靠上的模组决定同名补助的预付款。 |
+| [AGC Grants+](https://steamcommunity.com/sharedfiles/filedetails/?id=1916494892) | 记录到 65 次注册。AGC 置顶时，洗衣房补助 `Grant_laundromat` 的预付款为 3000；将 Grants Mod 移到上方后为 1000。 |
+| [Extra Starting money](https://steamcommunity.com/sharedfiles/filedetails/?id=361351693) | 记录到 2 次注册。免费资金补助的预付款为 0，建成储藏室后的奖励配置为 70000。实际结算需在监狱内验证。 |
+| [Functional Objects](https://steamcommunity.com/sharedfiles/filedetails/?id=484009454) | 书架和沙发的 8 条需求配置所用字段、对象与需求名称均能在 v49 中找到。囚犯寻路、使用家具和需求变化仍需在监狱内验证。 |
+| [Expanded Quick Build](https://steamcommunity.com/sharedfiles/filedetails/?id=642989893) | 两份预制清单共 21 个模板。10 个模板仅使用读取器支持的子块且对象和房间引用可匹配。其余 11 个涉及未读取的 Material、Zone 或缺失的定义，照搬到手机版会丢失内容。未验证实际放置。 |
+| [Better Clock Mod + Skip Hour](https://steamcommunity.com/sharedfiles/filedetails/?id=535446957) | 加速和跳过一小时按钮定义在桌面版时钟布局中。手机版使用独立的 TimeControls 布局，导入原包后，这些按钮没有接入移动界面。 |
+
+旧版按低优先级先注册补助，而游戏会保留首个同名定义。修复后，模组按管理页从上到下注册，原版排在最后。通过实际 ARM 调用点检查了顺序，并交换两个原包的优先级核对预付款。三个原脚本共发出 136 次注册，原生注册函数按名称去重后保留 128 项。该检查覆盖注册阶段，未模拟目标推进或奖励发放。
+
 ## 2026-12-02 上游样本
 
 原包来自作者或维护者的公开 GitHub 仓库，保存于被 Git 忽略的 `fixtures/mods/`。下载位置及规定文件名见 [样本说明](../fixtures/mods/README.md)。本轮按用户要求进行离线验证。
