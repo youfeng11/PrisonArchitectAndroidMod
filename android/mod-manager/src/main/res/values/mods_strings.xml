@@ -1,5 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="mods_installed">Installed</string>
+    <string name="ws_installed">Installed</string>
+    <string name="ws_downloading">Downloading mod…</string>
+    <string name="ws_download_again">Download again</string>
+    <string name="ws_file_details">File information</string>
+    <string name="ws_description">Description</string>
+    <string name="ws_error_details">Error details</string>
+    <string name="mods_import_local">Import from device</string>
+    <string name="ws_image_page">Image %1$d of %2$d</string>
+    <string name="ws_gallery_retry">Retry loading screenshots</string>
+    <string name="ws_file_size">Size · %1$s</string>
+    <string name="ws_created">Published · %1$s</string>
+    <string name="ws_updated">Updated · %1$s</string>
+    <string name="ws_author">Author profile</string>
+    <string name="ws_details_error">Could not load the full description.</string>
     <string name="ws_clear_search">Clear search</string>
     <string name="ws_back">Back</string>
     <string name="ws_trending">Trending</string>
@@ -7,8 +22,7 @@
     <string name="ws_subscribed">Most subscribed</string>
     <string name="ws_subscribers">%1$,d subscribers</string>
     <string name="mods_workshop_browse">Steam Workshop</string>
-    <string name="mods_workshop_paste">Enter link</string>
-    <string name="mods_workshop_search">Search mods</string>
+    <string name="mods_workshop_search">Search mods or item ID</string>
     <string name="mods_workshop_search_go">Search</string>
     <string name="mods_workshop_list_error">Could not load the Workshop list.</string>
     <string name="mods_workshop_retry_list">Retry</string>
@@ -18,8 +32,6 @@
     <string name="mods_workshop_details_error">Could not retrieve the mod details from Steam. Try another network or import a downloaded mod from your device.</string>
     <string name="mods_workshop_file_error">The mod was found, but the download from the Steam file server did not finish. Try another network or import a local copy.</string>
     <string name="mods_workshop_retry">Retry download</string>
-    <string name="mods_workshop">Download from Steam Workshop</string>
-    <string name="mods_workshop_link">Workshop link or item ID</string>
     <string name="mods_workshop_download">Download</string>
     <string name="mods_workshop_unavailable">Steam has no public Prison Architect mod download for this item.</string>
     <string name="mods_open_repository">Open GitHub repository</string>
@@ -28,7 +40,7 @@
     <string name="mods_title">Mod Manager</string>
     <string name="mods_import">Import mod</string>
     <string name="mods_enabled_count">%1$d of %2$d enabled</string>
-    <string name="mods_empty">No mods installed. Import a ZIP, RAR, 7z or TAR archive to get started.</string>
+    <string name="mods_empty">No mods installed. Browse the Workshop or import a local mod archive to get started.</string>
     <string name="mods_priority_hint">Mods higher in the list take priority. Touch and hold a card with a handle to reorder it.</string>
     <string name="mods_replace_title">Replace installed mod?</string>
     <string name="mods_replace_message">%1$s is already installed. Its enabled state and load order will be kept.</string>

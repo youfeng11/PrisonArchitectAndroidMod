@@ -1,5 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="mods_installed">已安装</string>
+    <string name="ws_installed">已安装</string>
+    <string name="ws_downloading">正在下载模组…</string>
+    <string name="ws_download_again">重新下载</string>
+    <string name="ws_file_details">文件信息</string>
+    <string name="ws_description">模组说明</string>
+    <string name="ws_error_details">查看错误原因</string>
+    <string name="mods_import_local">本地导入</string>
+    <string name="ws_image_page">第 %1$d 张，共 %2$d 张</string>
+    <string name="ws_gallery_retry">重试加载截图</string>
+    <string name="ws_file_size">文件大小 · %1$s</string>
+    <string name="ws_created">发布于 · %1$s</string>
+    <string name="ws_updated">更新于 · %1$s</string>
+    <string name="ws_author">作者主页</string>
+    <string name="ws_details_error">无法加载完整详情。</string>
     <string name="ws_clear_search">清除搜索</string>
     <string name="ws_back">返回</string>
     <string name="ws_trending">热门</string>
@@ -7,8 +22,7 @@
     <string name="ws_subscribed">最多订阅</string>
     <string name="ws_subscribers">%1$,d 人订阅</string>
     <string name="mods_workshop_browse">创意工坊</string>
-    <string name="mods_workshop_paste">输入链接</string>
-    <string name="mods_workshop_search">搜索模组</string>
+    <string name="mods_workshop_search">搜索模组或编号</string>
     <string name="mods_workshop_search_go">搜索</string>
     <string name="mods_workshop_list_error">无法加载创意工坊列表。</string>
     <string name="mods_workshop_retry_list">重试</string>
@@ -18,8 +32,6 @@
     <string name="mods_workshop_details_error">无法从 Steam 查询模组信息。可以切换网络后重试，或从本地导入已下载的模组包。</string>
     <string name="mods_workshop_file_error">已找到模组，但未能从 Steam 文件服务器完成下载。可以切换网络后重新下载，或从本地导入。</string>
     <string name="mods_workshop_retry">重新下载</string>
-    <string name="mods_workshop">从 Steam 创意工坊下载</string>
-    <string name="mods_workshop_link">创意工坊链接或编号</string>
     <string name="mods_workshop_download">下载</string>
     <string name="mods_workshop_unavailable">Steam 未提供此条目的《监狱建筑师》模组公开下载。</string>
     <string name="mods_open_repository">打开 GitHub 仓库</string>
@@ -28,7 +40,7 @@
     <string name="mods_title">模组管理</string>
     <string name="mods_import">导入模组</string>
     <string name="mods_enabled_count">%1$d/%2$d 已启用</string>
-    <string name="mods_empty">暂无模组。可导入带模组清单的 ZIP、RAR、7z 或 TAR 压缩包。</string>
+    <string name="mods_empty">暂无已安装模组。可从创意工坊下载，或导入本地模组压缩包。</string>
     <string name="mods_priority_hint">上方模组会覆盖下方模组。长按带手柄的卡片可拖动排序。</string>
     <string name="mods_replace_title">覆盖同名模组？</string>
     <string name="mods_replace_message">已安装 %1$s。覆盖后保留启用状态和加载优先级。</string>

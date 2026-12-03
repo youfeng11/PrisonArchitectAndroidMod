@@ -29,7 +29,7 @@
 - `GameApplication` 是 Hilt 入口。管理器模块清单和最终游戏的 `ManifestPatcher` 都声明该类。各进程独立创建依赖图，模组管理进程按需创建 `ModImportDiagnostics` 和 `ModStorageModule` 提供的 `NativeModStore`。
 - `NativeModsActivity` 通过 `viewModels()` 取得 Hilt 注入的两个 ViewModel，处理文件选择、外部打开和游戏启动。
 - `NativeModsViewModel` 发布 `NativeModsUiState`，协调安装确认、优先级、错误与重启提示。`ModImports` 负责把本地文件和工坊下载送入同一个安装流程，`GameSessions` 负责游戏进程和重启状态。
-- `WorkshopViewModel` 通过 `WorkshopRepository` 加载列表，通过 `SavedStateHandle` 保存查询条件、排序和页码。详情页返回时复用当前结果，退出工坊后清除本次浏览状态。
+- `WorkshopViewModel` 通过 `WorkshopRepository` 加载列表，通过 `SavedStateHandle` 保存查询条件、排序和页码。主页面的两个标签由 `HorizontalPager` 切换，工坊数据和各标签滚动位置在切换和详情返回时保留。
 - `NativeModsRoute` 按生命周期收集两个只读 `StateFlow` 并连接操作回调。`NativeModsScreen` 管理 Navigation 3 返回栈，Compose 页面处理输入、滚动和拖动。
 - `NativeModCard`、`NativeModsDialogs`、`ModThumbnail` 绘制卡片、弹窗和缩略图。
 
@@ -108,7 +108,9 @@ keytool -genkeypair -keystore signing/prisonarchitect.p12 -storetype PKCS12 -ali
 
 也可以在文件管理器选中压缩包，通过「打开方式」选择「PA 模组管理」，然后确认导入。
 
-点模组管理页右上角的工坊入口，可浏览《监狱建筑师》的热门模组、按关键词搜索和翻页。点条目查看简介并下载，或点「输入链接」粘贴工坊链接或编号。下载完成后会显示安装确认、同名覆盖提示和检测到的 DLC 依赖。下载需要 Steam 为条目提供公开的文件直链。
+管理器顶部使用「已安装」和「创意工坊」两个标签。已安装页提供本地导入、启停、顺序调整及进入游戏。工坊页支持按名称或编号搜索、排序和翻页，点击搜索结果进入详情后下载。清单提供 FileID 的本地模组会在工坊卡片上标记「已安装」。
+
+工坊详情提供封面和截图切换、完整说明、标签、文件大小、日期与作者主页。下载完成后显示安装确认、同名覆盖提示和检测到的 DLC 依赖；确认安装成功后返回已安装列表。下载需要 Steam 为条目提供公开的文件直链。
 
 查询 Steam 条目信息或连接文件服务器发生短暂网络故障时，管理器会自动重试一次。文件传输中断时会清理未完成的下载；可在错误弹窗点「重新下载」沿用原编号，也可切换网络或从本地导入原包。
 

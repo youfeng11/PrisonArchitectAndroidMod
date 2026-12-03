@@ -33,6 +33,8 @@ internal data class NativeModsUiState(
     val needsRestart: Boolean = false,
     val confirmRestart: Boolean = false,
     val thumbnailRevision: Int = 0,
+    val installRevision: Int = 0,
+    val downloading: String? = null,
     val review: InstallReview? = null,
     val message: NativeModsViewModel.Notice? = null,
     val operationError: NativeModsViewModel.OperationError? = null,
@@ -113,6 +115,7 @@ internal class NativeModsViewModel @Inject constructor(
     fun offerExternalArchive(uri: Uri) = requestImport(ImportRequest(uri, confirm = true))
 
     fun downloadWorkshop(id: String) = runTask {
+        state = state.copy(downloading = id)
         var staged: NativeModStore.PreparedImport? = null
         try {
             withContext(Dispatchers.IO) {
@@ -130,6 +133,7 @@ internal class NativeModsViewModel @Inject constructor(
             }
             reportFailure(failure, reason, workshopId = id)
         } finally {
+            state = state.copy(downloading = null)
             staged?.let { withContext(NonCancellable + Dispatchers.IO) { it.close() } }
         }
     }
@@ -284,7 +288,7 @@ internal class NativeModsViewModel @Inject constructor(
                 store.commit(prepared, replace = prepared.replacesExisting)
                 diagnostics.stage("REFRESH_LIST")
             }
-            state = state.copy(thumbnailRevision = state.thumbnailRevision + 1)
+            state = state.copy(thumbnailRevision = state.thumbnailRevision + 1, installRevision = state.installRevision + 1)
             diagnostics.complete()
         } finally {
             withContext(NonCancellable + Dispatchers.IO) { prepared.close() }

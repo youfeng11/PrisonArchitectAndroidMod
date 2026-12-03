@@ -1,8 +1,6 @@
 package com.paradoxplaza.prisonarchitect.patools.workshop
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.layout.ContentScale
@@ -26,10 +24,9 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun WorkshopBrowser(
     state: WorkshopUiState,
-    canEdit: Boolean,
     showProgress: Boolean,
-    onBack: () -> Unit,
-    onPaste: () -> Unit,
+    active: Boolean,
+    installed: Set<String>,
     onSelect: (SteamWorkshop.Item) -> Unit,
     onShow: (String) -> Unit,
     onSearch: (String) -> Unit,
@@ -39,30 +36,26 @@ internal fun WorkshopBrowser(
 ) {
     val (query, page, sort) = state.query
     var input by rememberSaveable { mutableStateOf(query) }
+    var searchFocused by rememberSaveable { mutableStateOf(false) }
     val language = if (LocalConfiguration.current.locales[0].language == "zh") "schinese" else "english"
-    LaunchedEffect(language) { onShow(language) }
+    LaunchedEffect(language, active) { if (active) onShow(language) }
     val keyboard = LocalSoftwareKeyboardController.current
     val search: () -> Unit = {
         onSearch(input)
+        searchFocused = false
         keyboard?.hide()
     }
-    Scaffold(topBar = {
-        TopAppBar(title = { Text(stringResource(R.string.mods_workshop_browse)) },
-            navigationIcon = { IconButton(onClick = onBack) {
-                Icon(painterResource(R.drawable.ms_arrow_back_24), stringResource(R.string.ws_back))
-            } },
-            actions = { IconButton(enabled = canEdit, onClick = onPaste) {
-                Icon(painterResource(R.drawable.ms_link_24), stringResource(R.string.mods_workshop_paste))
-            } })
-    }) { insets ->
-        Column(Modifier.fillMaxSize().padding(insets).padding(horizontal = 16.dp)) {
-            SearchBar(
-                state = rememberSearchBarState(),
+    Column(Modifier.fillMaxSize()
+        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+        .padding(horizontal = 16.dp)) {
+            DockedSearchBar(
+                expanded = false,
+                onExpandedChange = {},
                 modifier = Modifier.fillMaxWidth(),
                 inputField = {
                     SearchBarDefaults.InputField(
                         query = input, onQueryChange = { input = it }, onSearch = { search() },
-                        expanded = false, onExpandedChange = {},
+                        expanded = searchFocused, onExpandedChange = { searchFocused = it },
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = { Text(stringResource(R.string.mods_workshop_search)) },
                         leadingIcon = { IconButton(onClick = search) {
@@ -78,7 +71,7 @@ internal fun WorkshopBrowser(
                         },
                     )
                 },
-            )
+            ) {}
             if (query.isEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for ((value, label) in listOf("trend" to R.string.ws_trending, "mostrecent" to R.string.ws_recent,
                     "totaluniquesubscribers" to R.string.ws_subscribed)) {
@@ -87,13 +80,21 @@ internal fun WorkshopBrowser(
                 }
             }
             val grid = key(query, page, sort) { rememberLazyGridState() }
-            if (showProgress || state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (showProgress) LinearProgressIndicator(Modifier.fillMaxWidth())
             val current = state.result
             when {
                 state.failure != null -> {
-                    Text(stringResource(R.string.mods_workshop_list_error), modifier = Modifier.padding(vertical = 12.dp))
-                    Text(state.failure, style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = onRetry) { ModActionLabel(R.drawable.ms_refresh_24, R.string.mods_workshop_retry_list) }
+                    var expanded by rememberSaveable { mutableStateOf(false) }
+                    Column(Modifier.weight(1f).fillMaxWidth().padding(24.dp),
+                        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(stringResource(R.string.mods_workshop_list_error), style = MaterialTheme.typography.titleMedium)
+                        TextButton(onClick = onRetry) { ModActionLabel(R.drawable.ms_refresh_24, R.string.mods_workshop_retry_list) }
+                        TextButton(onClick = { expanded = !expanded }) { Text(stringResource(R.string.ws_error_details)) }
+                        if (expanded) Text(state.failure, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                state.loading -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
                 }
                 current != null -> key(query, page) {
                     LazyVerticalGrid(columns = GridCells.Adaptive(155.dp), state = grid,
@@ -106,6 +107,8 @@ internal fun WorkshopBrowser(
                             ElevatedCard(onClick = { onSelect(item) }) {
                                 WorkshopCover(item, Modifier.fillMaxWidth().aspectRatio(1f))
                                 Column(Modifier.padding(12.dp)) {
+                                    if (item.id in installed) Text(stringResource(R.string.ws_installed),
+                                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                                     Text(item.title, style = MaterialTheme.typography.titleSmall, minLines = 2,
                                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     Text(stringResource(R.string.ws_subscribers, item.subscriptions),
@@ -128,7 +131,7 @@ internal fun WorkshopBrowser(
             }
         }
     }
-}
+
 
 @Composable
 private fun WorkshopCover(item: SteamWorkshop.Item, modifier: Modifier) {
@@ -136,36 +139,5 @@ private fun WorkshopCover(item: SteamWorkshop.Item, modifier: Modifier) {
         Icon(painterResource(R.drawable.ms_extension_24), null, tint = MaterialTheme.colorScheme.outline)
         AsyncImage(model = item.cover, contentDescription = null, modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Fit)
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun WorkshopDetails(item: SteamWorkshop.Item, canEdit: Boolean, showProgress: Boolean, onBack: () -> Unit, download: (String) -> Unit) {
-    Scaffold(topBar = {
-        TopAppBar(title = { Text(stringResource(R.string.mods_workshop_browse)) }, navigationIcon = {
-            IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ms_arrow_back_24), stringResource(R.string.ws_back)) }
-        })
-    }, bottomBar = {
-        Surface(tonalElevation = 3.dp) {
-            Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
-                if (showProgress) LinearProgressIndicator(Modifier.fillMaxWidth())
-                Button(onClick = { download(item.id) }, enabled = canEdit, modifier = Modifier.fillMaxWidth()) {
-                    ModActionLabel(R.drawable.ms_download_24, R.string.mods_workshop_download)
-                }
-            }
-        }
-    }) { insets ->
-        Column(Modifier.fillMaxSize().padding(insets).verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally) {
-            WorkshopCover(item, Modifier.widthIn(max = 560.dp).fillMaxWidth().aspectRatio(1.6f))
-            Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(item.title, style = MaterialTheme.typography.headlineSmall)
-                Text(stringResource(R.string.ws_subscribers, item.subscriptions), color = MaterialTheme.colorScheme.primary)
-                HorizontalDivider()
-                Text(item.description, style = MaterialTheme.typography.bodyLarge)
-            }
-        }
     }
 }

@@ -35,6 +35,7 @@ internal class NativeModStore @JvmOverloads constructor(
         @JvmField val version = manifest["Version"].orEmpty()
         @JvmField val date = manifest["Date"].orEmpty()
         @JvmField val description = manifest["Description"].orEmpty()
+        val workshopId = manifest["FileID"].orEmpty().removePrefix("F").takeIf { it.matches(Regex("[1-9][0-9]{0,19}")) }
     }
 
     @Throws(IOException::class)
@@ -391,7 +392,7 @@ internal class NativeModStore @JvmOverloads constructor(
         private const val LANGUAGE_MANIFEST = LANGUAGE_DIRECTORY + MANIFEST
         private val LINE_BREAK = Regex("\\R")
         private val FIELD_DELIMITER = Regex("[ \\t]+")
-        private val METADATA_KEYS = setOf("Author", "Version", "Date", "Description", "RequiredDLC")
+        private val METADATA_KEYS = setOf("Author", "Version", "Date", "Description", "RequiredDLC", "FileID")
 
         private fun findRoot(source: ModArchive): String {
             val roots = mutableListOf<String>()

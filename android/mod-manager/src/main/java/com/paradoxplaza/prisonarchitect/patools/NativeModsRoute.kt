@@ -86,7 +86,7 @@ internal fun NativeModsRoute(model: NativeModsViewModel, workshop: WorkshopViewM
                 sortWorkshop = workshop::sort,
                 pageWorkshop = workshop::goTo,
                 retryListing = workshop::retry,
-                leaveWorkshop = workshop::leave,
+                showWorkshopDetails = workshop::showDetails,
             ),
             snackbar = snackbar,
         )

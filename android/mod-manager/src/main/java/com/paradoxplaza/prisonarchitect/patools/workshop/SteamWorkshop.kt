@@ -6,7 +6,6 @@ import java.io.EOFException
 import java.io.FilterInputStream
 import java.net.SocketException
 import java.net.SocketTimeoutException
-import java.net.URI
 import java.net.URL
 import java.net.UnknownHostException
 import okhttp3.FormBody
@@ -20,14 +19,8 @@ internal object SteamWorkshop {
     private const val DETAILS = "https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/"
     private val digits = Regex("[1-9][0-9]{0,19}")
 
-    fun itemId(input: String): String? {
-        val value = input.trim()
-        if (digits.matches(value)) return value.takeIf { it.toULongOrNull() != null }
-        val uri = runCatching { URI(value) }.getOrNull() ?: return null
-        if (!uri.host.equals("steamcommunity.com", true) || uri.scheme !in setOf("https", "http") ||
-            uri.path.trimEnd('/') !in setOf("/sharedfiles/filedetails", "/workshop/filedetails")) return null
-        val id = uri.rawQuery?.split('&')?.singleOrNull { it.startsWith("id=") }?.substring(3) ?: return null
-        return id.takeIf { digits.matches(it) && it.toULongOrNull() != null }
+    fun itemId(input: String): String? = input.trim().takeIf {
+        digits.matches(it) && it.toULongOrNull() != null
     }
 
     class Unavailable : IOException("Steam did not provide a public download for this Prison Architect item")
@@ -38,8 +31,42 @@ internal object SteamWorkshop {
     @kotlinx.serialization.SerialName("com.paradoxplaza.prisonarchitect.patools.SteamWorkshop.Item")
     data class Item(val id: String, val title: String, val description: String, val cover: String?, val subscriptions: Long)
     data class Page(val items: List<Item>, val lastPage: Int)
+    data class Details(val title: String, val description: String, val creator: String,
+                       val size: Long, val created: Long, val updated: Long, val tags: List<String>,
+                       val cover: String?, val subscriptions: Long)
+
+    fun screenshots(id: String): List<String> {
+        require(itemId(id) == id)
+        return connectWithRetry(Stage.DETAILS) { client ->
+            val url = "https://steamcommunity.com/sharedfiles/filedetails/?id=$id"
+            WattWorkshop.execute(client, Request.Builder().url(url).build()).use { response ->
+                if (!response.isSuccessful) throw IOException("Workshop screenshots HTTP ${response.code}")
+                val html = response.body.string()
+                val data = Regex("""\bvar\s+rgFullScreenshotURLs\s*=\s*\[(.*?)];""", RegexOption.DOT_MATCHES_ALL)
+                    .find(html)?.groupValues?.get(1) ?: throw IOException("Missing Workshop screenshot data")
+                Regex("""['"]url['"]\s*:\s*['"]([^'"]+)['"]""").findAll(data)
+                    .mapNotNull { steamFileUrl(it.groupValues[1])?.toString() }.distinct().toList()
+            }
+        }
+    }
+
+    fun details(id: String): Details {
+        val item = connectWithRetry(Stage.DETAILS) { fetchDetails(id, it) }
+        if (item == null || item.optInt("result") != 1 || item.optInt("consumer_app_id") != 233450 ||
+            item.optString("publishedfileid") != id) throw Unavailable()
+        val tags = item.optJSONArray("tags")
+        return Details(item.optString("title"), item.optString("description"), item.optString("creator"),
+            item.optLong("file_size"), item.optLong("time_created"), item.optLong("time_updated"),
+            buildList { if (tags != null) for (i in 0 until tags.length()) add(tags.getJSONObject(i).getString("tag")) },
+            steamFileUrl(item.optString("preview_url"))?.toString(), item.optLong("subscriptions"))
+    }
 
     fun browse(search: String, page: Int, language: String, sort: String = "trend"): Page {
+        val id = itemId(search)
+        if (id != null) {
+            val details = details(id)
+            return Page(listOf(Item(id, details.title, details.description.take(320), details.cover, details.subscriptions)), 1)
+        }
         val url = "https://steamcommunity.com/workshop/browse/".toHttpUrl().newBuilder()
             .addQueryParameter("appid", "233450").addQueryParameter("requiredtags[]", "mod")
             .addQueryParameter("browsesort", if (search.isBlank()) sort else "textsearch")

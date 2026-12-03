@@ -5,6 +5,15 @@ import com.paradoxplaza.prisonarchitect.patools.workshop.WorkshopBrowser
 import com.paradoxplaza.prisonarchitect.patools.workshop.WorkshopDetails
 import com.paradoxplaza.prisonarchitect.patools.workshop.WorkshopUiState
 
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -17,9 +26,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Button
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -71,7 +77,7 @@ internal class NativeModsActions(
     val sortWorkshop: (String) -> Unit,
     val pageWorkshop: (Int) -> Unit,
     val retryListing: () -> Unit,
-    val leaveWorkshop: () -> Unit,
+    val showWorkshopDetails: (String, Boolean) -> Unit,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -85,17 +91,29 @@ internal fun NativeModsScreen(
     val reorder = remember { ModReorderState() }
     var removing by rememberSaveable { mutableStateOf<String?>(null) }
     var details by rememberSaveable { mutableStateOf<String?>(null) }
-    var workshopInput by rememberSaveable { mutableStateOf<String?>(null) }
     val stack = rememberNavBackStack(Manager)
-    LaunchedEffect(Workshop in stack) {
-        if (Workshop !in stack) actions.leaveWorkshop()
+    val pager = rememberPagerState(pageCount = { 2 })
+    // Restore a stack saved before Workshop became a tab in the shared home.
+    LaunchedEffect(Unit) {
+        if (Workshop in stack) {
+            stack.remove(Workshop)
+            pager.scrollToPage(1)
+        }
     }
+    var handledInstall by rememberSaveable { mutableIntStateOf(state.installRevision) }
+    LaunchedEffect(state.installRevision) {
+        if (state.installRevision != handledInstall) {
+            handledInstall = state.installRevision
+            while (stack.size > 1) stack.removeAt(stack.lastIndex)
+            pager.scrollToPage(0)
+        }
+    }
+    val installed = remember(state.mods) { state.mods.mapNotNull { it.workshopId }.toSet() }
 
     LaunchedEffect(state.importPending) {
         if (state.importPending) {
             details = null
             removing = null
-            workshopInput = null
         }
     }
 
@@ -115,29 +133,6 @@ internal fun NativeModsScreen(
             onDismiss = { removing = null },
         )
     }
-    workshopInput?.let { input ->
-        val id = SteamWorkshop.itemId(input)
-        AlertDialog(
-            onDismissRequest = { workshopInput = null },
-            title = { Text(stringResource(R.string.mods_workshop)) },
-            text = {
-                OutlinedTextField(value = input, onValueChange = { workshopInput = it }, singleLine = true,
-                    label = { Text(stringResource(R.string.mods_workshop_link)) },
-                    isError = input.isNotBlank() && id == null)
-            },
-            confirmButton = {
-                TextButton(enabled = id != null && state.canEdit, onClick = {
-                    if (id != null) {
-                        workshopInput = null
-                        actions.downloadWorkshop(id)
-                    }
-                }) { Text(stringResource(R.string.mods_workshop_download)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { workshopInput = null }) { Text(stringResource(android.R.string.cancel)) }
-            },
-        )
-    }
     val back = { if (stack.size > 1) stack.removeAt(stack.lastIndex); Unit }
     NavDisplay(backStack = stack, onBack = back,
         transitionSpec = {
@@ -146,21 +141,17 @@ internal fun NativeModsScreen(
         popTransitionSpec = { workshopBackTransition() },
         predictivePopTransitionSpec = { workshopBackTransition() },
         entryProvider = entryProvider {
-        entry<Workshop> {
-            WorkshopBrowser(
-                state = workshop, canEdit = state.canEdit, showProgress = state.showProgress,
-                onBack = back, onPaste = { workshopInput = "" },
-                onShow = actions.showWorkshop, onSearch = actions.searchWorkshop,
-                onSort = actions.sortWorkshop, onPage = actions.pageWorkshop, onRetry = actions.retryListing,
-                onSelect = { stack.add(WorkshopDetail(it)) })
-        }
-        entry<WorkshopDetail> { route ->
-            WorkshopDetails(route.item, canEdit = state.canEdit, showProgress = state.showProgress,
-                onBack = back, download = actions.downloadWorkshop)
-        }
-        entry<Manager> {
-            ManagerHome(state, actions, snackbar, reorder, { details = it }, { removing = it }, { stack.add(Workshop) })
-        }
+            // Only used while the saved legacy destination is being migrated above.
+            entry<Workshop> {}
+            entry<WorkshopDetail> { route ->
+                WorkshopDetails(route.item, canEdit = state.canEdit, showProgress = state.showProgress,
+                    onBack = back, download = actions.downloadWorkshop, state = workshop, load = actions.showWorkshopDetails,
+                    installed = route.item.id in installed, downloading = state.downloading == route.item.id)
+            }
+            entry<Manager> {
+                ManagerHome(state, actions, snackbar, reorder, { details = it }, { removing = it },
+                    workshop, installed, pager, { stack.add(WorkshopDetail(it)) })
+            }
     })
 }
 
@@ -171,33 +162,53 @@ private fun workshopBackTransition() =
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ManagerHome(state: NativeModsUiState, actions: NativeModsActions, snackbar: SnackbarHostState,
-                        reorder: ModReorderState, details: (String) -> Unit, remove: (String) -> Unit, browse: () -> Unit) {
+                        reorder: ModReorderState, details: (String) -> Unit, remove: (String) -> Unit,
+                        workshop: WorkshopUiState, installed: Set<String>, pager: PagerState,
+                        select: (SteamWorkshop.Item) -> Unit) {
+    val scope = rememberCoroutineScope()
     Scaffold(
+        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.mods_title)) },
-                actions = {
-                    IconButton(enabled = state.canEdit, onClick = browse) {
-                        Icon(painterResource(R.drawable.ms_storefront_24), contentDescription = stringResource(R.string.mods_workshop_browse))
-                    }
-                    IconButton(onClick = actions.openRepository) {
-                        Icon(painterResource(R.drawable.ic_github), contentDescription = stringResource(R.string.mods_open_repository))
-                    }
-                },
-                windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-            )
+            Column {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.mods_title)) },
+                    actions = {
+                        IconButton(onClick = actions.openRepository) {
+                            Icon(painterResource(R.drawable.ic_github), stringResource(R.string.mods_open_repository))
+                        }
+                    },
+                    windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                )
+                ModDestinations(pager.currentPage == 1,
+                    onInstalled = { scope.launch { pager.animateScrollToPage(0) } },
+                    onWorkshop = { scope.launch { pager.animateScrollToPage(1) } })
+            }
         },
-        bottomBar = { PlayModBar(state, reorder.dragging == null, actions.play) },
     ) { insets ->
-        NativeModsList(
-            state = state,
-            actions = actions,
-            reorder = reorder,
-            showDetails = { details(it.directory.fileName.toString()) },
-            requestRemoval = { remove(it.directory.fileName.toString()) },
-            modifier = Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets),
-        )
+        HorizontalPager(pager, beyondViewportPageCount = 1, userScrollEnabled = reorder.dragging == null,
+            modifier = Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)) { page ->
+            when (page) {
+                0 -> Column(Modifier.fillMaxSize()) {
+                    NativeModsList(
+                        state = state,
+                        actions = actions,
+                        reorder = reorder,
+                        showDetails = { details(it.directory.fileName.toString()) },
+                        requestRemoval = { remove(it.directory.fileName.toString()) },
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                    )
+                    PlayModBar(state, reorder.dragging == null, actions.play)
+                }
+                1 -> WorkshopBrowser(
+                    state = workshop, showProgress = state.showProgress, installed = installed,
+                    active = pager.currentPage == 1,
+                    onShow = actions.showWorkshop, onSearch = actions.searchWorkshop,
+                    onSort = actions.sortWorkshop, onPage = actions.pageWorkshop,
+                    onRetry = actions.retryListing, onSelect = select,
+                )
+            }
+        }
     }
 }
 
@@ -224,5 +235,20 @@ private fun PlayModBar(state: NativeModsUiState, idle: Boolean, play: () -> Unit
                 )
             }
         }
+    }
+}
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ModDestinations(workshop: Boolean, onInstalled: () -> Unit, onWorkshop: () -> Unit) {
+    PrimaryTabRow(selectedTabIndex = if (workshop) 1 else 0,
+        modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+        Tab(selected = !workshop, onClick = onInstalled,
+            text = { Text(stringResource(R.string.mods_installed)) },
+            icon = { Icon(painterResource(R.drawable.ms_extension_24), null) })
+        Tab(selected = workshop, onClick = onWorkshop,
+            text = { Text(stringResource(R.string.mods_workshop_browse)) },
+            icon = { Icon(painterResource(R.drawable.ms_storefront_24), null) })
     }
 }

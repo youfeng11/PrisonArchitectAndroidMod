@@ -22,6 +22,12 @@ internal data class WorkshopUiState(
     val query: WorkshopQuery = WorkshopQuery(),
     val result: SteamWorkshop.Page? = null,
     val failure: String? = null,
+    val detailId: String? = null,
+    val details: SteamWorkshop.Details? = null,
+    val detailFailure: String? = null,
+    val screenshots: List<String> = emptyList(),
+    val galleryLoading: Boolean = false,
+    val galleryFailure: String? = null,
 ) {
     val loading get() = result == null && failure == null
 }
@@ -38,6 +44,7 @@ internal class WorkshopViewModel @Inject constructor(
     )))
     val uiState = mutableState.asStateFlow()
     private var request: Job? = null
+    private var detailRequest: Job? = null
     private val query get() = uiState.value.query
 
     fun show(language: String) = load(query.copy(language = language))
@@ -45,15 +52,35 @@ internal class WorkshopViewModel @Inject constructor(
     fun sort(value: String) = load(query.copy(sort = value, page = 1))
     fun retry() = load(query, force = true)
 
+    fun showDetails(id: String, retry: Boolean = false) {
+        if (!retry && uiState.value.detailId == id && detailRequest != null) return
+        detailRequest?.cancel()
+        mutableState.value = uiState.value.copy(detailId = id, details = null, detailFailure = null,
+            screenshots = emptyList(), galleryLoading = true, galleryFailure = null)
+        detailRequest = viewModelScope.launch {
+            try {
+                val details = repository.details(id)
+                mutableState.value = uiState.value.copy(details = details)
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (failure: Exception) {
+                mutableState.value = uiState.value.copy(detailFailure = failure.localizedMessage ?: failure.javaClass.simpleName)
+            }
+            try {
+                val screenshots = repository.screenshots(id)
+                mutableState.value = uiState.value.copy(screenshots = screenshots, galleryLoading = false)
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (failure: Exception) {
+                mutableState.value = uiState.value.copy(galleryLoading = false,
+                    galleryFailure = failure.localizedMessage ?: failure.javaClass.simpleName)
+            }
+        }
+    }
+
     fun goTo(page: Int) {
         val last = uiState.value.result?.lastPage ?: return
         if (page in 1..last) load(query.copy(page = page))
-    }
-
-    fun leave() {
-        request?.cancel()
-        request = null
-        save(WorkshopQuery())
     }
 
     private fun save(next: WorkshopQuery) {

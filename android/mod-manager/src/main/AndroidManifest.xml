@@ -3,6 +3,7 @@
     <application android:name=".GameApplication" android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity android:name=".NativeModsActivity" android:exported="false"
             android:enableOnBackInvokedCallback="true"
+            android:windowSoftInputMode="adjustResize"
             android:icon="@drawable/ic_mods_launcher"
             android:label="@string/mods_launcher_label"
             android:theme="@style/Theme.PAToolsMods" />
