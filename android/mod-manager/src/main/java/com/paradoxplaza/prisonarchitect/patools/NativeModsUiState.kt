@@ -18,6 +18,7 @@ internal data class NativeModsUiState(
     val confirmRestart: Boolean = false,
     val thumbnailRevision: Int = 0,
     val installRevision: Int = 0,
+    val homeRequest: Long = 0,
     val downloading: String? = null,
     val review: InstallReview? = null,
     val message: ModNotice? = null,

@@ -13,6 +13,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -45,11 +46,20 @@ internal fun NativeModsScreen(
     var details by rememberSaveable { mutableStateOf<String?>(null) }
     val stack = rememberNavBackStack(Manager)
     val pager = rememberPagerState(pageCount = { 2 })
+    var handledHome by rememberSaveable { mutableLongStateOf(0L) }
+    LaunchedEffect(state.homeRequest) {
+        if (state.homeRequest != handledHome) {
+            handledHome = state.homeRequest
+            details = null
+            removing = null
+            while (stack.size > 1) stack.removeAt(stack.lastIndex)
+            pager.scrollToPage(0)
+        }
+    }
     // Restore a stack saved before Workshop became a tab in the shared home.
     LaunchedEffect(Unit) {
         if (Workshop in stack) {
             stack.remove(Workshop)
-            pager.scrollToPage(1)
         }
     }
     var handledInstall by rememberSaveable { mutableIntStateOf(state.installRevision) }
