@@ -78,7 +78,7 @@ class GameBuildPlugin : Plugin<Project> {
                 for (name in listOf("clang", "ld.lld", "llvm-nm", "llvm-objcopy")) tools.native(name)
                 tools.android("aidl"); tools.android("aapt"); tools.android("zipalign")
                 tools.android("d8", true); tools.android("apksigner", true)
-                require(tools.platform.resolve("android.jar").isFile) { "Android SDK Platform 36 is required" }
+                require(tools.platform.resolve("android.jar").isFile) { "Missing Android SDK platform: ${tools.platform}" }
             }
         }
         val build = tasks.register("buildGame", BuildGameTask::class.java) {

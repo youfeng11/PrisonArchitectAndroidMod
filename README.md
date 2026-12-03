@@ -4,7 +4,7 @@
 
 ## 构建
 
-从项目根目录使用 Gradle Wrapper。准备 JDK 17+、Android SDK Platform 36 和 37、Build Tools 36.1.0、NDK 29.0.13113456。SDK 通过 `ANDROID_HOME` 或本地 `sdk.dir` 配置。
+从项目根目录使用 Gradle Wrapper。准备 JDK 17+、Android SDK Platform 37（`platforms;android-37.0`）、Build Tools 36.1.0、NDK 29.0.13113456。SDK 通过 `ANDROID_HOME` 或本地 `sdk.dir` 配置。
 
 把本地原版 APK 命名为 `com.paradoxplaza.prisonarchitect.apk`，OBB 放到 `com.paradoxplaza.prisonarchitect/main.49.com.paradoxplaza.prisonarchitect.obb`，再按 [APK 签名说明](game/README.md#apk-签名) 准备本地密钥和配置，然后执行：
 
