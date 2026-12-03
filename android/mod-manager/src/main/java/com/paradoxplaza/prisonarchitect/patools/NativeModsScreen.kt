@@ -1,5 +1,10 @@
 package com.paradoxplaza.prisonarchitect.patools
 
+import com.paradoxplaza.prisonarchitect.patools.workshop.SteamWorkshop
+import com.paradoxplaza.prisonarchitect.patools.workshop.WorkshopBrowser
+import com.paradoxplaza.prisonarchitect.patools.workshop.WorkshopDetails
+import com.paradoxplaza.prisonarchitect.patools.workshop.WorkshopUiState
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -52,20 +57,6 @@ import kotlinx.serialization.Serializable
 @Serializable private data object Workshop : NavKey
 @Serializable private data class WorkshopDetail(val item: SteamWorkshop.Item) : NavKey
 
-internal data class NativeModsUiState(
-    val mods: List<NativeModStore.InstalledMod>,
-    val loaded: Boolean = true,
-    val canRefresh: Boolean = true,
-    val canPlay: Boolean = true,
-    val showProgress: Boolean = false,
-    val refreshing: Boolean = false,
-    val needsRestart: Boolean = false,
-    val thumbnailRevision: Int = 0,
-    val importPending: Boolean = false,
-) {
-    val canEdit: Boolean get() = loaded && canRefresh
-}
-
 internal class NativeModsActions(
     val pickMod: () -> Unit,
     val refresh: () -> Unit,
@@ -75,6 +66,12 @@ internal class NativeModsActions(
     val play: () -> Unit,
     val openRepository: () -> Unit,
     val downloadWorkshop: (String) -> Unit,
+    val showWorkshop: (String) -> Unit,
+    val searchWorkshop: (String) -> Unit,
+    val sortWorkshop: (String) -> Unit,
+    val pageWorkshop: (Int) -> Unit,
+    val retryListing: () -> Unit,
+    val leaveWorkshop: () -> Unit,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -83,13 +80,16 @@ internal fun NativeModsScreen(
     state: NativeModsUiState,
     actions: NativeModsActions,
     snackbar: SnackbarHostState,
+    workshop: WorkshopUiState = WorkshopUiState(),
 ) {
     val reorder = remember { ModReorderState() }
     var removing by rememberSaveable { mutableStateOf<String?>(null) }
     var details by rememberSaveable { mutableStateOf<String?>(null) }
     var workshopInput by rememberSaveable { mutableStateOf<String?>(null) }
     val stack = rememberNavBackStack(Manager)
-    val listing = remember(Workshop in stack) { WorkshopListing() }
+    LaunchedEffect(Workshop in stack) {
+        if (Workshop !in stack) actions.leaveWorkshop()
+    }
 
     LaunchedEffect(state.importPending) {
         if (state.importPending) {
@@ -149,11 +149,16 @@ internal fun NativeModsScreen(
         },
         entryProvider = entryProvider {
         entry<Workshop> {
-            WorkshopBrowser(state, listing, onBack = back, onPaste = { workshopInput = "" },
+            WorkshopBrowser(
+                state = workshop, canEdit = state.canEdit, showProgress = state.showProgress,
+                onBack = back, onPaste = { workshopInput = "" },
+                onShow = actions.showWorkshop, onSearch = actions.searchWorkshop,
+                onSort = actions.sortWorkshop, onPage = actions.pageWorkshop, onRetry = actions.retryListing,
                 onSelect = { stack.add(WorkshopDetail(it)) })
         }
         entry<WorkshopDetail> { route ->
-            WorkshopDetails(route.item, state, back, actions.downloadWorkshop)
+            WorkshopDetails(route.item, canEdit = state.canEdit, showProgress = state.showProgress,
+                onBack = back, download = actions.downloadWorkshop)
         }
         entry<Manager> {
             ManagerHome(state, actions, snackbar, reorder, { details = it }, { removing = it }, { stack.add(Workshop) })

@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
-    <application android:theme="@android:style/Theme.Material.Light.NoActionBar">
+    <application android:name=".GameApplication" android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity android:name=".NativeModsActivity" android:exported="false"
             android:enableOnBackInvokedCallback="true"
             android:icon="@drawable/ic_mods_launcher"

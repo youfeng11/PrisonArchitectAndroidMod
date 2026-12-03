@@ -10,12 +10,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.activity.viewModels
+import dagger.hilt.android.AndroidEntryPoint
+import com.paradoxplaza.prisonarchitect.patools.workshop.WorkshopViewModel
 
+@AndroidEntryPoint
 class NativeModsActivity : ComponentActivity() {
-    private lateinit var model: NativeModsModel
+    private val model: NativeModsViewModel by viewModels()
+    private val workshop: WorkshopViewModel by viewModels()
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         model.onArchivePicked(uri)
     }
@@ -24,11 +26,8 @@ class NativeModsActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         okhttp3.OkHttp.initialize(applicationContext)
-        model = ViewModelProvider.create(this, viewModelFactory {
-            initializer { NativeModsModel(applicationContext) }
-        })[NativeModsModel::class]
-        if (savedInstanceState != null && !model.pickingArchive) {
-            model.restorePicker(savedInstanceState)
+        if (savedInstanceState != null && !model.uiState.value.pickingArchive) {
+            if (savedInstanceState.getBoolean("pickingArchive")) model.startPicker()
         }
         if (savedInstanceState == null) {
             receiveExternalArchive(intent)
@@ -38,6 +37,7 @@ class NativeModsActivity : ComponentActivity() {
         setContent {
             NativeModsRoute(
                 model = model,
+                workshop = workshop,
                 pickMod = ::pickMod,
                 openGame = ::openGame,
                 openRepository = ::openRepository,
@@ -58,7 +58,7 @@ class NativeModsActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        if (model.pickingArchive) {
+        if (model.uiState.value.pickingArchive) {
             outState.putBoolean("pickingArchive", true)
         }
         model.archiveToRestore?.let { outState.putString("externalArchive", it.toString()) }

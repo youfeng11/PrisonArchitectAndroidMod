@@ -58,6 +58,23 @@ internal class ManifestPatcher(bytes: ByteArray) {
         return at
     }
     private fun text(key: String, resource: Long, value: String) = Attribute(key, resource, 3, text = value)
+    // The v49 application has no custom class. Preserve its binary attributes in resource-ID order.
+    private fun applicationWithHilt(node: Binary): ByteArray {
+        val first = 16 + node.u16(24)
+        val size = node.u16(26)
+        val count = node.u16(28)
+        require(size == 20 && (30..34 step 2).all { node.u16(it) == 0 })
+        val nameId = 0x01010003L
+        val attributes = (0 until count).map { ids[node.i32(first + it * size + 4)] }
+        require(nameId !in attributes) { "Game already declares an Application class" }
+        val at = first + attributes.count { it < nameId } * size
+        val value = index("$ORIGINAL_GAME_PACKAGE.patools.GameApplication").toLong()
+        val name = words(index("http://schemas.android.com/apk/res/android").toLong(),
+            index("name", nameId).toLong(), value, 0x03000008, value)
+        node.put16(28, count + 1)
+        node.put32(4, (node.bytes.size + name.size).toLong())
+        return concatenate(node.slice(0, at), name, node.slice(at, node.bytes.size - at))
+    }
     private fun element(tag: String, attributes: List<Attribute> = emptyList(), children: ByteArray = byteArrayOf()): ByteArray {
         val ns = index("http://schemas.android.com/apk/res/android")
         val name = index(tag)
@@ -123,6 +140,8 @@ internal class ManifestPatcher(bytes: ByteArray) {
             if (chunk.type == 0x102 && tag == "application") {
                 result.write(element("permission", listOf(text("name", 0x01010003, "$GAME_PACKAGE.permission.PATOOLS_OBB"),
                     Attribute("protectionLevel", 0x01010009, 0x11, 2))))
+                result.write(applicationWithHilt(node))
+                continue
             }
             if (chunk.type == 0x103 && tag == "application") {
                 // The stock core.R helper reflects R classes using this value.

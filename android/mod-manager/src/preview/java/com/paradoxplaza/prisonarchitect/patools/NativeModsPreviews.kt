@@ -15,6 +15,12 @@ private val sampleMods = listOf(
 private val previewActions = NativeModsActions(
     openRepository = {},
     downloadWorkshop = {},
+    showWorkshop = {},
+    searchWorkshop = {},
+    sortWorkshop = {},
+    pageWorkshop = {},
+    retryListing = {},
+    leaveWorkshop = {},
     pickMod = {},
     refresh = {},
     enable = { _, _ -> },
@@ -26,19 +32,19 @@ private val previewActions = NativeModsActions(
 @Preview(name = "Empty mod list", widthDp = 390, heightDp = 760)
 @Composable
 private fun EmptyModListPreview() {
-    NativeModsPreview(NativeModsUiState(mods = emptyList()))
+    NativeModsPreview(NativeModsUiState(loaded = true, mods = emptyList()))
 }
 
 @Preview(name = "Installed mods", widthDp = 390, heightDp = 760, locale = "zh")
 @Composable
 private fun InstalledModsPreview() {
-    NativeModsPreview(NativeModsUiState(mods = sampleMods, needsRestart = true))
+    NativeModsPreview(NativeModsUiState(loaded = true, mods = sampleMods, needsRestart = true))
 }
 
 @Preview(name = "Replace an installed mod", widthDp = 390, heightDp = 760, locale = "zh")
 @Composable
 private fun ReplaceInstalledModPreview() {
-    NativeModsPreview(NativeModsUiState(mods = sampleMods, canRefresh = false)) {
+    NativeModsPreview(NativeModsUiState(loaded = true, mods = sampleMods, busy = true)) {
         val mod = sampleMods.first()
         ModInstallDialog(mod.name, mod.dlcWarning, replacing = true, onConfirm = {}, onDismiss = {})
     }

@@ -1,4 +1,4 @@
-package com.paradoxplaza.prisonarchitect.patools
+package com.paradoxplaza.prisonarchitect.patools.workshop
 
 import java.io.IOException
 import java.net.Proxy

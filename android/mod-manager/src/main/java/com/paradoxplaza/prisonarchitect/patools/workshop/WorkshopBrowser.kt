@@ -1,4 +1,4 @@
-package com.paradoxplaza.prisonarchitect.patools
+package com.paradoxplaza.prisonarchitect.patools.workshop
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
@@ -7,6 +7,8 @@ import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import com.paradoxplaza.prisonarchitect.patools.R
+import com.paradoxplaza.prisonarchitect.patools.ModActionLabel
 import coil3.compose.AsyncImage
 import androidx.compose.foundation.layout.*
 
@@ -19,65 +21,37 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-
-internal data class WorkshopQuery(val text: String, val page: Int, val language: String, val sort: String)
-
-/** Holds the visible page while its Workshop entry is below the details entry. */
-internal class WorkshopListing {
-    private var lastPage by mutableStateOf<Pair<WorkshopQuery, SteamWorkshop.Page>?>(null)
-
-    fun page(query: WorkshopQuery) = lastPage?.takeIf { it.first == query }?.second
-
-    suspend fun load(query: WorkshopQuery) {
-        if (page(query) != null) return
-        val result = withContext(Dispatchers.IO) {
-            SteamWorkshop.browse(query.text, query.page, query.language, query.sort)
-        }
-        lastPage = query to result
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun WorkshopBrowser(state: NativeModsUiState, listing: WorkshopListing, onBack: () -> Unit,
-                             onPaste: () -> Unit, onSelect: (SteamWorkshop.Item) -> Unit) {
-    var input by rememberSaveable { mutableStateOf("") }
-    var query by rememberSaveable { mutableStateOf("") }
-    var page by rememberSaveable { mutableIntStateOf(1) }
-    var retry by remember { mutableIntStateOf(0) }
-    var sort by rememberSaveable { mutableStateOf("trend") }
+internal fun WorkshopBrowser(
+    state: WorkshopUiState,
+    canEdit: Boolean,
+    showProgress: Boolean,
+    onBack: () -> Unit,
+    onPaste: () -> Unit,
+    onSelect: (SteamWorkshop.Item) -> Unit,
+    onShow: (String) -> Unit,
+    onSearch: (String) -> Unit,
+    onSort: (String) -> Unit,
+    onPage: (Int) -> Unit,
+    onRetry: () -> Unit,
+) {
+    val (query, page, sort) = state.query
+    var input by rememberSaveable { mutableStateOf(query) }
     val language = if (LocalConfiguration.current.locales[0].language == "zh") "schinese" else "english"
-    val request = WorkshopQuery(query, page, language, sort)
-    val result = listing.page(request)
-    var failure by remember(request, retry) { mutableStateOf<String?>(null) }
+    LaunchedEffect(language) { onShow(language) }
     val keyboard = LocalSoftwareKeyboardController.current
-    val search = {
-        query = input.trim()
-        page = 1
+    val search: () -> Unit = {
+        onSearch(input)
         keyboard?.hide()
-        Unit
-    }
-
-    LaunchedEffect(listing, request, retry) {
-        try {
-            listing.load(request)
-        } catch (cancel: CancellationException) {
-            throw cancel
-        } catch (error: Exception) {
-            android.util.Log.w("PAToolsMods", "Workshop browse failed", error)
-            val reason = error.cause ?: error
-            failure = reason.localizedMessage ?: reason.javaClass.simpleName
-        }
     }
     Scaffold(topBar = {
         TopAppBar(title = { Text(stringResource(R.string.mods_workshop_browse)) },
             navigationIcon = { IconButton(onClick = onBack) {
                 Icon(painterResource(R.drawable.ms_arrow_back_24), stringResource(R.string.ws_back))
             } },
-            actions = { IconButton(enabled = state.canEdit, onClick = onPaste) {
+            actions = { IconButton(enabled = canEdit, onClick = onPaste) {
                 Icon(painterResource(R.drawable.ms_link_24), stringResource(R.string.mods_workshop_paste))
             } })
     }) { insets ->
@@ -108,18 +82,18 @@ internal fun WorkshopBrowser(state: NativeModsUiState, listing: WorkshopListing,
             if (query.isEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for ((value, label) in listOf("trend" to R.string.ws_trending, "mostrecent" to R.string.ws_recent,
                     "totaluniquesubscribers" to R.string.ws_subscribed)) {
-                    FilterChip(selected = sort == value, onClick = { sort = value; page = 1 },
+                    FilterChip(selected = sort == value, onClick = { onSort(value) },
                         label = { Text(stringResource(label)) })
                 }
             }
             val grid = key(query, page, sort) { rememberLazyGridState() }
-            if (state.showProgress || result == null && failure == null) LinearProgressIndicator(Modifier.fillMaxWidth())
-            val current = result
+            if (showProgress || state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            val current = state.result
             when {
-                failure != null -> {
+                state.failure != null -> {
                     Text(stringResource(R.string.mods_workshop_list_error), modifier = Modifier.padding(vertical = 12.dp))
-                    Text(failure.orEmpty(), style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = { retry++ }) { ModActionLabel(R.drawable.ms_refresh_24, R.string.mods_workshop_retry_list) }
+                    Text(state.failure, style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = onRetry) { ModActionLabel(R.drawable.ms_refresh_24, R.string.mods_workshop_retry_list) }
                 }
                 current != null -> key(query, page) {
                     LazyVerticalGrid(columns = GridCells.Adaptive(155.dp), state = grid,
@@ -142,11 +116,11 @@ internal fun WorkshopBrowser(state: NativeModsUiState, listing: WorkshopListing,
                         }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        IconButton(enabled = page > 1, onClick = { page-- }) {
+                        IconButton(enabled = page > 1, onClick = { onPage(page - 1) }) {
                             Icon(painterResource(R.drawable.ms_chevron_left_24), stringResource(R.string.mods_workshop_previous))
                         }
                         Text(page.toString(), Modifier.align(androidx.compose.ui.Alignment.CenterVertically))
-                        IconButton(enabled = page < current.lastPage, onClick = { page++ }) {
+                        IconButton(enabled = page < current.lastPage, onClick = { onPage(page + 1) }) {
                             Icon(painterResource(R.drawable.ms_chevron_right_24), stringResource(R.string.mods_workshop_next))
                         }
                     }
@@ -167,7 +141,7 @@ private fun WorkshopCover(item: SteamWorkshop.Item, modifier: Modifier) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun WorkshopDetails(item: SteamWorkshop.Item, state: NativeModsUiState, onBack: () -> Unit, download: (String) -> Unit) {
+internal fun WorkshopDetails(item: SteamWorkshop.Item, canEdit: Boolean, showProgress: Boolean, onBack: () -> Unit, download: (String) -> Unit) {
     Scaffold(topBar = {
         TopAppBar(title = { Text(stringResource(R.string.mods_workshop_browse)) }, navigationIcon = {
             IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ms_arrow_back_24), stringResource(R.string.ws_back)) }
@@ -175,8 +149,8 @@ internal fun WorkshopDetails(item: SteamWorkshop.Item, state: NativeModsUiState,
     }, bottomBar = {
         Surface(tonalElevation = 3.dp) {
             Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
-                if (state.showProgress) LinearProgressIndicator(Modifier.fillMaxWidth())
-                Button(onClick = { download(item.id) }, enabled = state.canEdit, modifier = Modifier.fillMaxWidth()) {
+                if (showProgress) LinearProgressIndicator(Modifier.fillMaxWidth())
+                Button(onClick = { download(item.id) }, enabled = canEdit, modifier = Modifier.fillMaxWidth()) {
                     ModActionLabel(R.drawable.ms_download_24, R.string.mods_workshop_download)
                 }
             }

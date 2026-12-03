@@ -1,4 +1,4 @@
-package com.paradoxplaza.prisonarchitect.patools
+package com.paradoxplaza.prisonarchitect.patools.workshop
 
 import java.io.IOException
 import java.io.InputStream
@@ -35,6 +35,7 @@ internal object SteamWorkshop {
     class ConnectionFailure(val stage: Stage, cause: IOException) : IOException("Steam ${stage.name}: ${cause.message}", cause)
 
     @kotlinx.serialization.Serializable
+    @kotlinx.serialization.SerialName("com.paradoxplaza.prisonarchitect.patools.SteamWorkshop.Item")
     data class Item(val id: String, val title: String, val description: String, val cover: String?, val subscriptions: Long)
     data class Page(val items: List<Item>, val lastPage: Int)
 

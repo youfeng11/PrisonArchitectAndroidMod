@@ -1,4 +1,4 @@
-package com.paradoxplaza.prisonarchitect.patools
+package com.paradoxplaza.prisonarchitect.patools.workshop
 
 import okhttp3.Dns
 import okhttp3.HttpUrl.Companion.toHttpUrl

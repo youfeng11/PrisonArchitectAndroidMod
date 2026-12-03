@@ -20,13 +20,17 @@
 | Lua 接口兼容 | [mod_lua.c](native/mod_lua.c) |
 | 方案列表和研究页 | [program_list.c](native/program_list.c)、[desktop_research.c](native/desktop_research.c) |
 | 版本定义 | [profiles/v49.json](profiles/v49.json)，Python 回归经 [patch_profile.py](checks/patch_profile.py) 读取 |
-| Android 文件与模组操作 | [NativeModStore.kt](../android/mod-manager/src/main/java/com/paradoxplaza/prisonarchitect/patools/NativeModStore.kt)、同目录的 `ModArchive.kt` 和 `MaterialDefinitionRepair.kt` |
+| 本地模组安装、覆盖与恢复 | [NativeModStore.kt](../android/mod-manager/src/main/java/com/paradoxplaza/prisonarchitect/patools/NativeModStore.kt) 负责安装事务和启用顺序，`ModArchive.kt` 读取压缩包 |
+| 材料兼容处理 | [ModMaterials.kt](../android/mod-manager/src/main/java/com/paradoxplaza/prisonarchitect/patools/ModMaterials.kt) 在导入和检查已装模组时复用同一流程，调用 `MaterialDefinitionRepair` 和 `MobileCallouts` |
+| Steam 创意工坊 | [workshop/](../android/mod-manager/src/main/java/com/paradoxplaza/prisonarchitect/patools/workshop/) 包含浏览和详情页面、列表状态、Steam 客户端及 Watt、DNS 线路 |
 
 模组页是 `:mod-manager` 子工程。界面和安装逻辑位于 [android/mod-manager/src/main/java](../android/mod-manager/src/main/java/com/paradoxplaza/prisonarchitect/patools/)，存储回归用例位于该模块的 `src/test/java/`。单独运行 `./gradlew.bat verifyModStore` 可用 Android 模块编译出的 Kotlin 类验证模组导入、覆盖和故障恢复。材料修复用例在独立的 64 MiB JVM 中运行，完整 `checkGame` 会执行这两组检查。
 
-- `NativeModsActivity` 处理生命周期、文件选择器和外部打开。
-- `NativeModsModel` 管理异步操作与状态，`NativeModsRoute` 连接状态和界面。
-- `NativeModsScreen` 组织页面，`NativeModsList` 处理刷新和拖动。
+- `GameApplication` 是 Hilt 入口。管理器模块清单和最终游戏的 `ManifestPatcher` 都声明该类。各进程独立创建依赖图，模组管理进程按需创建 `ModImportDiagnostics` 和 `ModStorageModule` 提供的 `NativeModStore`。
+- `NativeModsActivity` 通过 `viewModels()` 取得 Hilt 注入的两个 ViewModel，处理文件选择、外部打开和游戏启动。
+- `NativeModsViewModel` 发布 `NativeModsUiState`，协调安装确认、优先级、错误与重启提示。`ModImports` 负责把本地文件和工坊下载送入同一个安装流程，`GameSessions` 负责游戏进程和重启状态。
+- `WorkshopViewModel` 通过 `WorkshopRepository` 加载列表，通过 `SavedStateHandle` 保存查询条件、排序和页码。详情页返回时复用当前结果，退出工坊后清除本次浏览状态。
+- `NativeModsRoute` 按生命周期收集两个只读 `StateFlow` 并连接操作回调。`NativeModsScreen` 管理 Navigation 3 返回栈，Compose 页面处理输入、滚动和拖动。
 - `NativeModCard`、`NativeModsDialogs`、`ModThumbnail` 绘制卡片、弹窗和缩略图。
 
 原生补丁位于 `game/native/`。新增功能时，将 C 文件直接放在该目录，构建器按文件名排序编译，并将生成的对象一起链接。共享头文件也参与 Gradle 增量检查。需要接入新的引擎调用点时，在 `profiles/v49.json` 登记原指令和目标符号；需要转交寄存器参数时，在 `native/hooks.S` 加入对应入口。

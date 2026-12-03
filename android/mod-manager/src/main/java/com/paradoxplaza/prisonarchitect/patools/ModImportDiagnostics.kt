@@ -11,9 +11,13 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.PrintWriter
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 
 /** Records import progress without putting archive names or paths in system history. */
-internal class ModImportDiagnostics(private val context: Context) {
+@Singleton
+internal class ModImportDiagnostics @Inject constructor(@ApplicationContext private val context: Context) {
     class Failure(@StringRes val reason: Int, val details: String)
 
     private val manager = context.getSystemService(ActivityManager::class.java)

@@ -1,6 +1,10 @@
 package com.paradoxplaza.prisonarchitect.patools
 
 import android.os.Build
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import com.paradoxplaza.prisonarchitect.patools.workshop.WorkshopViewModel
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -16,11 +20,14 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 
 @Composable
-internal fun NativeModsRoute(model: NativeModsModel, pickMod: () -> Unit, openGame: () -> Unit, openRepository: () -> Unit) {
-    val review = model.installReview
-    val canEdit = !model.busy && !model.pickingArchive && review == null
+internal fun NativeModsRoute(model: NativeModsViewModel, workshop: WorkshopViewModel, pickMod: () -> Unit, openGame: () -> Unit, openRepository: () -> Unit) {
+    val ui by model.uiState.collectAsStateWithLifecycle()
+    val workshopState by workshop.uiState.collectAsStateWithLifecycle()
+    val launch by rememberUpdatedState(openGame)
+    LaunchedEffect(model) { model.launches.collect { launch() } }
+    val review = ui.review
     val snackbar = remember { SnackbarHostState() }
-    val notice = model.message
+    val notice = ui.message
     val noticeText = notice?.let { stringResource(it.resource, *it.args) }
 
     LaunchedEffect(notice, noticeText) {
@@ -31,7 +38,7 @@ internal fun NativeModsRoute(model: NativeModsModel, pickMod: () -> Unit, openGa
     }
 
     NativeModsTheme {
-        model.operationError?.let { failure ->
+        ui.operationError?.let { failure ->
             ModErrorDialog(
                 message = stringResource(failure.notice.resource, *failure.notice.args),
                 details = failure.details,
@@ -48,12 +55,12 @@ internal fun NativeModsRoute(model: NativeModsModel, pickMod: () -> Unit, openGa
                 onDismiss = model::dismissInstall,
             )
         }
-        if (model.restartRequest != null) {
+        if (ui.confirmRestart) {
             ModConfirmationDialog(
                 title = R.string.mods_restart_title,
                 message = stringResource(R.string.mods_restart_message),
                 confirmLabel = R.string.mods_restart,
-                onConfirm = { model.restart(openGame) },
+                onConfirm = model::restart,
                 onDismiss = model::dismissRestart,
                 cancelLabel = R.string.mods_return,
                 onCancel = {
@@ -63,26 +70,23 @@ internal fun NativeModsRoute(model: NativeModsModel, pickMod: () -> Unit, openGa
             )
         }
         NativeModsScreen(
-            state = NativeModsUiState(
-                mods = model.mods,
-                loaded = model.loaded,
-                canRefresh = canEdit,
-                canPlay = canEdit,
-                showProgress = model.busy && !model.refreshing,
-                refreshing = model.refreshing,
-                needsRestart = model.needsRestart,
-                thumbnailRevision = model.thumbnailRevision,
-                importPending = review != null,
-            ),
+            workshop = workshopState,
+            state = ui,
             actions = NativeModsActions(
                 pickMod = pickMod,
                 refresh = { model.refresh() },
                 enable = model::enable,
                 move = model::move,
                 remove = model::remove,
-                play = { model.play(openGame) },
+                play = model::play,
                 openRepository = openRepository,
                 downloadWorkshop = model::downloadWorkshop,
+                showWorkshop = workshop::show,
+                searchWorkshop = workshop::search,
+                sortWorkshop = workshop::sort,
+                pageWorkshop = workshop::goTo,
+                retryListing = workshop::retry,
+                leaveWorkshop = workshop::leave,
             ),
             snackbar = snackbar,
         )
