@@ -1,0 +1,133 @@
+--- a/data/materials.txt
++++ b/data/materials.txt
+@@ -67,10 +67,8 @@
+     BlockedBy            StaticObject  
+     BlockedBy            UtilityStation    
+     Properties           Entity
+-    # Properties           Guard
+     Properties           DoesNotTire
+     Properties           Scripted
+-    # Equipment            MachineGun
+     ZombieTier           High
+     SpriteScale          1.6
+     SpriteVariants       4
+@@ -91,7 +89,6 @@
+ BEGIN Object    
+     Name                 SplatsMuzzleFlashSwat  
+     RenderDepth          5  
+-    # Properties           StaticObject
+     Properties           Scripted
+     SpriteScale          3
+     SpriteVariants       1
+@@ -232,7 +229,6 @@
+     Sprite               None
+     Equipment            ozone_fakeWeapon    
+     Properties           Entity
+-    # Properties           Staff
+     Properties          Scripted
+     Properties          Uncloneable
+     Properties          Undamageable
+@@ -244,8 +240,6 @@
+     BlockedBy        Wall  
+     BlockedBy        StaticObject  
+     BlockedBy        UtilityStation
+-	# RenderDepth      1  
+-    # SpriteScale      1
+     Properties		Scripted
+     SpecialRestriction	 NoShadow
+ 
+@@ -257,7 +251,6 @@
+     BlockedBy        Wall  
+     BlockedBy        StaticObject  
+     BlockedBy        UtilityStation
+-	# RenderDepth      1  
+     SpriteScale      0.6
+     Properties		Scripted
+     SpecialRestriction	 NoShadow
+@@ -288,8 +281,6 @@
+     Object       RiotGuard
+     Colour       0xFF730901 
+ 
+-    # Colour       0xFF273F5C
+-    # Colour       0xFF4774A9 
+     Colour       0xFF273F5C 
+     Colour       0xFF273F5C 
+ 
+--- a/data/scripts/OzoneSWATSentry.lua
++++ b/data/scripts/OzoneSWATSentry.lua
+@@ -112,18 +112,7 @@
+     return checkLOSSolid(coords, solidMaterialList)
+ end
+ 
+-function FindMachineGunID(i) -- assign modded equipment independent of mod load order (different mod load orders -> different modded equipment IDs)
+-	local weapon_id_finder = Object.Spawn("ozone_ModdedWeaponChecker",-1,-1)
+-	while(weapon_id_finder.Equipment ~= "MachineGun") do
+-		weapon_id_finder.Equipment = i
+-		i = i+1
+-		if weapon_id_finder.Equipment == nil or weapon_id_finder.Equipment == "None" then i = 1 end -- failsafe for old versions
+-	end
+-	weapon_id_finder.Delete()
+-	return i-1
+-end
+-
+-local vMachineGunID = FindMachineGunID(108)
++local vMachineGunID = "MachineGun"
+ 
+ function PerformUpdate()
+     local RiotGuard = Object.Spawn("RiotGuard",this.Pos.x,this.Pos.y)
+--- a/data/scripts/RiotGuard.lua
++++ b/data/scripts/RiotGuard.lua
+@@ -61,11 +61,11 @@
+ 
+ function CheckWeaponPreference()
+     if this.SWAT_Shotgunner == true then
+-        return 32
++        return "Shotgun"
+     elseif this.SWAT_Machinegunner == true then
+         return this.SWAT_MG_ID
+     else
+-        return 45
++        return "AssaultRifle"
+     end
+ end
+ 
+@@ -77,7 +77,7 @@
+ 
+ function PerformUpdateTazer()
+     if (this.Equipment ~= "None" and this.mod_tazertrained == true and this.SecondaryEquipment ~= "Tazer" and this.Damage < 0.12 and this.ExtendedInfirmaryTime < 0.001 ) then
+-        this.SecondaryEquipment = 37
++        this.SecondaryEquipment = "Tazer"
+         World.Balance = World.Balance - 400 -- fix money exploit (reacquire/save load etc.)
+     end
+ end
+@@ -108,9 +108,9 @@
+ 
+ function WeaponSwitchBaton()
+ 	if World.AllowStunBatons == true then
+-		return 107
++		return "StunBaton"
+ 	else
+-		return 2
++		return "Baton"
+ 	end
+ end
+ 
+@@ -127,7 +127,7 @@
+ end
+ 
+ function CheckSWATTooltip()
+-    if this.Equipment == "Shotgun" or this.ActionEquipment == "Shotgun" or this.ActionEquipment == 32 then
++    if this.Equipment == "Shotgun" or this.ActionEquipment == "Shotgun" then
+         this.Tooltip = "tooltip_mod_teargas"
+     else
+         this.Tooltip = ""
+--- a/manifest.txt
++++ b/manifest.txt
+@@ -5,6 +5,6 @@
+ Author               "Ozoneraxi & co."  
+ SteamTags            mod,content  
+ Date                 05/10/2025  
+-Version              v0.19_beta  
++Version              v0.19_beta-portable1  
+ FileID               F3580630559  
+ SteamAuthor          A76561198137295056  

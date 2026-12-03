@@ -6,6 +6,18 @@
 
 模组自身的错误单独记录。依赖桌面版特有操作、缺失的 DLC 系统或作者尚未完成的功能，不承诺完整运行。
 
+## Ozone’s SWAT Teams v0.19_beta
+
+[Steam 原包](https://steamcommunity.com/sharedfiles/filedetails/?id=3580630559) 提供独立 SWAT 增援。作者同时列出 Ozone’s Fixes & Qol All-In-One 为依赖，并要求 SWAT 位于其上方。本轮单独验证 SWAT 原包及用户同意制作的便携修正版。
+
+现有 v49 兼容层可以导入原包、加载新增增援和角色，原生图集检查通过 40 个方向帧坐标。25060RK16C 的独立空监狱能呼叫价值 2300 的 SWAT 增援，生成车辆和四名队员，并接受队员移动指令。
+
+原包的 RiotGuard 脚本使用桌面装备数字编号。便携修正版将其改为 Shotgun、AssaultRifle、Tazer、Baton 和 StunBaton 名称，并让机枪手直接使用 MachineGun，移除遍历装备编号的初始化。v49 Lua 测试覆盖固定装备选择、战斗换枪、队长电击枪费用和防暴盾变体；使用模拟载员执行原始 Limo.lua，得到三名步枪手、一名霰弹枪手以及第 4 号车载槽位中的机枪手编号。模拟载员检查尚不能证明真实战斗流程。
+
+修正版还删除材料文件的整行注释，解决移动版解析这些行时报告的 Unexpected EOL 错误。PNG、音效和其余 Lua 保留原始字节，清单版本标为 v0.19_beta-portable1。该包已在测试机导入并重新加载，完整战斗、机枪射击、催泪瓦斯和作者要求的依赖组合尚未实测。
+
+这次按用户确认提供独立便携修正版，补丁见 [ozone-swat-portable.patch](mod-patches/ozone-swat-portable.patch)。补丁应用于将 CRCRLF/CRLF 统一为 LF 后的原包文本文件。原压缩包、图像和音效只保存在本地样本与构建输出中。
+
 ## AllInOne2025 V3.0.0
 
 [中文豪华版2025 原包](https://steamcommunity.com/sharedfiles/filedetails/?id=3151283978) 的 `sprites.png` 为 1920×1920。以 8192 为纹理尺寸上限运行 v49 原生打包器，结果为 4096×6016；177 个不同的方向帧坐标通过检查。`RotateType 6` 的帧计算会调用 Android 的 `acosf` 和 `fmodf`，离线验证器需提供这两个函数。
