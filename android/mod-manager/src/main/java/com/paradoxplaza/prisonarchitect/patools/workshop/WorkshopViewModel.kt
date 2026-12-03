@@ -11,27 +11,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-internal data class WorkshopQuery(
-    val text: String = "",
-    val page: Int = 1,
-    val sort: String = "trend",
-    val language: String = "",
-)
-
-internal data class WorkshopUiState(
-    val query: WorkshopQuery = WorkshopQuery(),
-    val result: SteamWorkshop.Page? = null,
-    val failure: String? = null,
-    val detailId: String? = null,
-    val details: SteamWorkshop.Details? = null,
-    val detailFailure: String? = null,
-    val screenshots: List<String> = emptyList(),
-    val galleryLoading: Boolean = false,
-    val galleryFailure: String? = null,
-) {
-    val loading get() = result == null && failure == null
-}
-
 @HiltViewModel
 internal class WorkshopViewModel @Inject constructor(
     private val saved: SavedStateHandle,
@@ -43,6 +22,8 @@ internal class WorkshopViewModel @Inject constructor(
         sort = saved["sort"] ?: "trend",
     )))
     val uiState = mutableState.asStateFlow()
+    private val mutableDetailsState = MutableStateFlow(WorkshopDetailsUiState())
+    val detailsState = mutableDetailsState.asStateFlow()
     private var request: Job? = null
     private var detailRequest: Job? = null
     private val query get() = uiState.value.query
@@ -53,26 +34,26 @@ internal class WorkshopViewModel @Inject constructor(
     fun retry() = load(query, force = true)
 
     fun showDetails(id: String, retry: Boolean = false) {
-        if (!retry && uiState.value.detailId == id && detailRequest != null) return
+        if (!retry && detailsState.value.detailId == id && detailRequest != null) return
         detailRequest?.cancel()
-        mutableState.value = uiState.value.copy(detailId = id, details = null, detailFailure = null,
+        mutableDetailsState.value = detailsState.value.copy(detailId = id, details = null, detailFailure = null,
             screenshots = emptyList(), galleryLoading = true, galleryFailure = null)
         detailRequest = viewModelScope.launch {
             try {
                 val details = repository.details(id)
-                mutableState.value = uiState.value.copy(details = details)
+                mutableDetailsState.value = detailsState.value.copy(details = details)
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (failure: Exception) {
-                mutableState.value = uiState.value.copy(detailFailure = failure.localizedMessage ?: failure.javaClass.simpleName)
+                mutableDetailsState.value = detailsState.value.copy(detailFailure = failure.localizedMessage ?: failure.javaClass.simpleName)
             }
             try {
                 val screenshots = repository.screenshots(id)
-                mutableState.value = uiState.value.copy(screenshots = screenshots, galleryLoading = false)
+                mutableDetailsState.value = detailsState.value.copy(screenshots = screenshots, galleryLoading = false)
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (failure: Exception) {
-                mutableState.value = uiState.value.copy(galleryLoading = false,
+                mutableDetailsState.value = detailsState.value.copy(galleryLoading = false,
                     galleryFailure = failure.localizedMessage ?: failure.javaClass.simpleName)
             }
         }
@@ -87,7 +68,7 @@ internal class WorkshopViewModel @Inject constructor(
         saved["query"] = next.text
         saved["page"] = next.page
         saved["sort"] = next.sort
-        mutableState.value = WorkshopUiState(next)
+        mutableState.value = uiState.value.copy(query = next, result = null, failure = null)
     }
 
     private fun load(next: WorkshopQuery, force: Boolean = false) {
@@ -96,12 +77,14 @@ internal class WorkshopViewModel @Inject constructor(
         save(next)
         request = viewModelScope.launch {
             try {
-                mutableState.value = WorkshopUiState(next, result = repository.browse(next))
+                val page = repository.browse(next)
+                mutableState.value = uiState.value.copy(query = next, result = page, failure = null)
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (failure: Exception) {
                 val cause = failure.cause ?: failure
-                mutableState.value = WorkshopUiState(next, failure = cause.localizedMessage ?: cause.javaClass.simpleName)
+                mutableState.value = uiState.value.copy(query = next, result = null,
+                    failure = cause.localizedMessage ?: cause.javaClass.simpleName)
             }
         }
     }

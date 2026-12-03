@@ -1,62 +1,30 @@
 package com.paradoxplaza.prisonarchitect.patools
 
-import com.paradoxplaza.prisonarchitect.patools.workshop.SteamWorkshop
-
 import android.net.Uri
 import android.util.Log
 import androidx.annotation.StringRes
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.receiveAsFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.paradoxplaza.prisonarchitect.patools.workshop.SteamWorkshop
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import java.io.FileNotFoundException
 import java.io.IOException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.NonCancellable
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-internal data class InstallReview(val name: String, val dlcWarning: ModDlcWarning?, val replacesExisting: Boolean)
-
-internal data class NativeModsUiState(
-    val mods: List<NativeModStore.InstalledMod> = emptyList(),
-    val loaded: Boolean = false,
-    val busy: Boolean = false,
-    val refreshing: Boolean = false,
-    val pickingArchive: Boolean = false,
-    val needsRestart: Boolean = false,
-    val confirmRestart: Boolean = false,
-    val thumbnailRevision: Int = 0,
-    val installRevision: Int = 0,
-    val downloading: String? = null,
-    val review: InstallReview? = null,
-    val message: NativeModsViewModel.Notice? = null,
-    val operationError: NativeModsViewModel.OperationError? = null,
-) {
-    val importPending get() = review != null
-    val canRefresh get() = !busy && !pickingArchive && !importPending
-    val canEdit get() = loaded && canRefresh
-    val canPlay get() = canRefresh
-    val showProgress get() = busy && !refreshing
-}
 
 @HiltViewModel
 internal class NativeModsViewModel @Inject constructor(
     private val sessions: GameSessions,
-    private val imports: ModImports,
+    private val repository: ModRepository,
     private val diagnostics: ModImportDiagnostics,
-    private val store: NativeModStore,
 ) : ViewModel() {
-    class Notice(@StringRes val resource: Int, vararg arguments: String) {
-        val args = arguments
-    }
-    class OperationError(val notice: Notice, val details: String, val workshopId: String? = null)
     private data class ImportRequest(val uri: Uri, val confirm: Boolean)
 
     private var pendingImport: ImportRequest? = null
@@ -93,11 +61,11 @@ internal class NativeModsViewModel @Inject constructor(
         try {
             if (!state.loaded) {
                 val previous = withContext(Dispatchers.IO) { diagnostics.previousFailure() }
-                if (previous != null) state = state.copy(operationError = OperationError(Notice(previous.reason), previous.details))
+                if (previous != null) state = state.copy(operationError = ModOperationError(ModNotice(previous.reason), previous.details))
             }
-            val updated = withContext(Dispatchers.IO) { store.listByPriority() }
+            val updated = repository.list()
             state = state.copy(mods = updated, loaded = true, thumbnailRevision = state.thumbnailRevision + 1)
-            if (showConfirmation) state = state.copy(message = Notice(R.string.mods_refreshed))
+            if (showConfirmation) state = state.copy(message = ModNotice(R.string.mods_refreshed))
         } finally {
             state = state.copy(refreshing = false)
         }
@@ -118,9 +86,7 @@ internal class NativeModsViewModel @Inject constructor(
         state = state.copy(downloading = id)
         var staged: NativeModStore.PreparedImport? = null
         try {
-            withContext(Dispatchers.IO) {
-                staged = imports.fromWorkshop(id)
-            }
+            staged = repository.fromWorkshop(id)
             diagnostics.complete()
             review(checkNotNull(staged))
             staged = null
@@ -134,7 +100,7 @@ internal class NativeModsViewModel @Inject constructor(
             reportFailure(failure, reason, workshopId = id)
         } finally {
             state = state.copy(downloading = null)
-            staged?.let { withContext(NonCancellable + Dispatchers.IO) { it.close() } }
+            staged?.let { repository.release(it) }
         }
     }
 
@@ -148,7 +114,7 @@ internal class NativeModsViewModel @Inject constructor(
         installReview = null
         state = state.copy(review = null)
         activeImport = null
-        withContext(NonCancellable + Dispatchers.IO) { prepared.close() }
+        repository.release(prepared)
     }
 
     fun confirmInstall() = runTask {
@@ -160,11 +126,11 @@ internal class NativeModsViewModel @Inject constructor(
     }
 
     override fun onCleared() {
-        installReview?.let { prepared -> CoroutineScope(Dispatchers.IO).launch { prepared.close() } }
+        installReview?.let(repository::discard)
         super.onCleared()
     }
 
-    fun enable(mod: NativeModStore.InstalledMod, value: Boolean) = change { store.setEnabled(mod, value) }
+    fun enable(mod: NativeModStore.InstalledMod, value: Boolean) = change { repository.enable(mod, value) }
 
     fun move(mod: NativeModStore.InstalledMod, targetIndex: Int) {
         if (state.busy || !state.loaded || state.pickingArchive || installReview != null) return
@@ -176,7 +142,7 @@ internal class NativeModsViewModel @Inject constructor(
         state = state.copy(mods = previous.toMutableList().apply { add(targetIndex, removeAt(from)) })
         runTask {
             try {
-                changeAndReload { store.moveToPriority(mod.name, targetIndex) }
+                changeAndReload { repository.move(mod.name, targetIndex) }
             } catch (failure: Exception) {
                 state = state.copy(mods = previous)
                 throw failure
@@ -184,7 +150,7 @@ internal class NativeModsViewModel @Inject constructor(
         }
     }
 
-    fun remove(mod: NativeModStore.InstalledMod) = change { store.remove(mod) }
+    fun remove(mod: NativeModStore.InstalledMod) = change { repository.remove(mod) }
 
     private fun setPendingSession(session: GameSession?) {
         sessions.record(session)
@@ -221,7 +187,7 @@ internal class NativeModsViewModel @Inject constructor(
     }
 
     fun error(@StringRes resource: Int, vararg arguments: String) {
-        state = state.copy(operationError = OperationError(Notice(resource, *arguments), ""))
+        state = state.copy(operationError = ModOperationError(ModNotice(resource, *arguments), ""))
     }
 
     fun dismissError() {
@@ -238,11 +204,11 @@ internal class NativeModsViewModel @Inject constructor(
 
     private fun reportFailure(failure: Throwable, @StringRes resource: Int, vararg arguments: String, workshopId: String? = null) {
         Log.e("PAToolsMods", "Mod operation failed", failure)
-        state = state.copy(operationError = OperationError(Notice(resource, *arguments), diagnostics.describe(failure), workshopId))
+        state = state.copy(operationError = ModOperationError(ModNotice(resource, *arguments), diagnostics.describe(failure), workshopId))
         diagnostics.complete()
     }
 
-    fun dismissMessage(notice: Notice) {
+    fun dismissMessage(notice: ModNotice) {
         if (state.message === notice) state = state.copy(message = null)
     }
 
@@ -262,9 +228,7 @@ internal class NativeModsViewModel @Inject constructor(
             var staged: NativeModStore.PreparedImport? = null
             try {
                 diagnostics.stage("READ_DOCUMENT")
-                withContext(Dispatchers.IO) {
-                    staged = imports.fromDocument(request.uri)
-                }
+                staged = repository.fromDocument(request.uri)
                 val prepared = checkNotNull(staged)
                 if (request.confirm || prepared.replacesExisting || prepared.dlcWarning != null) {
                     diagnostics.complete()
@@ -277,34 +241,23 @@ internal class NativeModsViewModel @Inject constructor(
                 reportFailure(failure, R.string.mods_import_unreadable)
             } finally {
                 if (installReview == null) activeImport = null
-                staged?.let { withContext(NonCancellable + Dispatchers.IO) { it.close() } }
+                staged?.let { repository.release(it) }
             }
         }
     }
 
     private suspend fun commitImport(prepared: NativeModStore.PreparedImport) {
-        try {
-            changeAndReload {
-                store.commit(prepared, replace = prepared.replacesExisting)
-                diagnostics.stage("REFRESH_LIST")
-            }
-            state = state.copy(thumbnailRevision = state.thumbnailRevision + 1, installRevision = state.installRevision + 1)
-            diagnostics.complete()
-        } finally {
-            withContext(NonCancellable + Dispatchers.IO) { prepared.close() }
-        }
+        changeAndReload { repository.install(prepared) }
+        state = state.copy(thumbnailRevision = state.thumbnailRevision + 1, installRevision = state.installRevision + 1)
+        diagnostics.complete()
     }
 
-    private fun change(action: () -> Unit) = runTask { changeAndReload(action) }
+    private fun change(action: suspend () -> ModChange) = runTask { changeAndReload(action) }
 
-    private suspend fun changeAndReload(action: () -> Unit) {
-        val session = withContext(Dispatchers.IO) {
-            action()
-            sessions.current()
-        }
-        setPendingSession(session)
-        val updated = withContext(Dispatchers.IO) { store.listByPriority() }
-        state = state.copy(mods = updated, loaded = true, message = Notice(R.string.mods_saved))
+    private suspend fun changeAndReload(action: suspend () -> ModChange) {
+        val changed = action()
+        setPendingSession(changed.session)
+        state = state.copy(mods = changed.mods, loaded = true, message = ModNotice(R.string.mods_saved))
     }
 
     private fun runTask(work: suspend () -> Unit) {

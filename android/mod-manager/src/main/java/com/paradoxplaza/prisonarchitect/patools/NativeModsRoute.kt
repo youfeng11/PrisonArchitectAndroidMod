@@ -2,6 +2,9 @@ package com.paradoxplaza.prisonarchitect.patools
 
 import android.os.Build
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import com.paradoxplaza.prisonarchitect.patools.workshop.WorkshopViewModel
@@ -23,8 +26,14 @@ import androidx.compose.ui.res.stringResource
 internal fun NativeModsRoute(model: NativeModsViewModel, workshop: WorkshopViewModel, pickMod: () -> Unit, openGame: () -> Unit, openRepository: () -> Unit) {
     val ui by model.uiState.collectAsStateWithLifecycle()
     val workshopState by workshop.uiState.collectAsStateWithLifecycle()
+    val detailState by workshop.detailsState.collectAsStateWithLifecycle()
     val launch by rememberUpdatedState(openGame)
-    LaunchedEffect(model) { model.launches.collect { launch() } }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(model, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            model.launches.collect { launch() }
+        }
+    }
     val review = ui.review
     val snackbar = remember { SnackbarHostState() }
     val notice = ui.message
@@ -71,6 +80,7 @@ internal fun NativeModsRoute(model: NativeModsViewModel, workshop: WorkshopViewM
         }
         NativeModsScreen(
             workshop = workshopState,
+            workshopDetails = detailState,
             state = ui,
             actions = NativeModsActions(
                 pickMod = pickMod,

@@ -19,7 +19,7 @@ import com.paradoxplaza.prisonarchitect.patools.R
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun WorkshopGallery(item: SteamWorkshop.Item, state: WorkshopUiState, retry: () -> Unit) {
+internal fun WorkshopGallery(item: SteamWorkshop.Item, state: WorkshopDetailsUiState, retry: () -> Unit) {
     val selected = state.detailId == item.id
     val images = remember(item, state.screenshots, selected) {
         (listOfNotNull(item.cover) + if (selected) state.screenshots else emptyList()).distinct()

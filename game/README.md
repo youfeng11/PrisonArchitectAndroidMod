@@ -28,9 +28,9 @@
 
 - `GameApplication` 是 Hilt 入口。管理器模块清单和最终游戏的 `ManifestPatcher` 都声明该类。各进程独立创建依赖图，模组管理进程按需创建 `ModImportDiagnostics` 和 `ModStorageModule` 提供的 `NativeModStore`。
 - `NativeModsActivity` 通过 `viewModels()` 取得 Hilt 注入的两个 ViewModel，处理文件选择、外部打开和游戏启动。
-- `NativeModsViewModel` 发布 `NativeModsUiState`，协调安装确认、优先级、错误与重启提示。`ModImports` 负责把本地文件和工坊下载送入同一个安装流程，`GameSessions` 负责游戏进程和重启状态。
+- `NativeModsUiState.kt` 定义管理器的界面状态、提示和操作回调。`NativeModsViewModel` 发布只读状态，协调安装确认、优先级、错误与重启提示。所有安装和存储操作经 `ModRepository` 执行，仓库负责线程切换、提取结果取消时的清理、确认后的提交和暂存释放。`ModImports` 将本地文件与工坊流交给 `NativeModStore`，`GameSessions` 负责游戏进程和重启状态。
 - `WorkshopViewModel` 通过 `WorkshopRepository` 加载列表，通过 `SavedStateHandle` 保存查询条件、排序和页码。主页面的两个标签由 `HorizontalPager` 切换，工坊数据和各标签滚动位置在切换和详情返回时保留。
-- `NativeModsRoute` 按生命周期收集两个只读 `StateFlow` 并连接操作回调。`NativeModsScreen` 管理 Navigation 3 返回栈，Compose 页面处理输入、滚动和拖动。
+- `NativeModsRoute` 按生命周期收集只读 `StateFlow`，并在界面处于 STARTED 时消费启动游戏事件。`NativeModsScreen` 协调 Navigation 3 返回栈和弹窗，`NativeModsHome` 组织共享顶部栏、Pager 和启动栏。`WorkshopUiState.kt` 定义工坊列表与详情状态，`WorkshopViewModel` 分别通过 `uiState` 和 `detailsState` 发布，列表请求与详情请求各自管理取消和错误。Compose 页面处理输入、滚动和拖动。
 - `NativeModCard`、`NativeModsDialogs`、`ModThumbnail` 绘制卡片、弹窗和缩略图。
 
 原生补丁位于 `game/native/`。新增功能时，将 C 文件直接放在该目录，构建器按文件名排序编译，并将生成的对象一起链接。共享头文件也参与 Gradle 增量检查。需要接入新的引擎调用点时，在 `profiles/v49.json` 登记原指令和目标符号；需要转交寄存器参数时，在 `native/hooks.S` 加入对应入口。
