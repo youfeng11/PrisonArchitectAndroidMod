@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="mods_workshop_network_error">下载失败。请检查与 Steam 的网络连接后重试。</string>
+    <string name="mods_workshop">从 Steam 创意工坊下载</string>
+    <string name="mods_workshop_link">创意工坊链接或编号</string>
+    <string name="mods_workshop_download">下载</string>
+    <string name="mods_workshop_unavailable">Steam 未提供此条目的《监狱建筑师》模组公开下载。</string>
     <string name="mods_open_repository">打开 GitHub 仓库</string>
     <string name="mods_browser_unavailable">没有可打开 GitHub 链接的应用。</string>
     <string name="mods_launcher_label">PA 模组管理</string>

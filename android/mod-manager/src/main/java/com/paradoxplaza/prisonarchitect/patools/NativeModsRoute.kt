@@ -81,6 +81,7 @@ internal fun NativeModsRoute(model: NativeModsModel, pickMod: () -> Unit, openGa
                 remove = model::remove,
                 play = { model.play(openGame) },
                 openRepository = openRepository,
+                downloadWorkshop = model::downloadWorkshop,
             ),
             snackbar = snackbar,
         )

@@ -104,6 +104,8 @@ keytool -genkeypair -keystore signing/prisonarchitect.p12 -storetype PKCS12 -ali
 
 也可以在文件管理器选中压缩包，通过「打开方式」选择「PA 模组管理」，然后确认导入。
 
+点模组管理页右上角的下载图标，粘贴 Steam 创意工坊条目链接或数字编号，即可下载《监狱建筑师》的公开模组。下载完成后会显示安装确认、同名覆盖提示和检测到的 DLC 依赖。此入口依赖 Steam 为条目提供公开的文件直链。
+
 管理页会在安装或覆盖前离线检查 DLC 依赖。模组作者可在根清单中写入 `RequiredDLC "Going Green; Island Bound"`，这是本管理器约定的可选字段。管理页也识别说明里的常见中英文依赖声明。仅发现 `data/materials_dlc.txt`、`data/objects_d11_2.png` 或 `data/prefabs_dlc.txt` 时，卡片会提示「可能依赖 DLC」，详情列出对应文件。仅在 Steam 创意工坊页面声明的依赖，离线导入时无法识别。
 
 有警告时可以取消或继续导入。取消会丢弃暂存内容，原有模组和启用顺序保持不变。安装后，警告也会显示在模组卡片和详情中。

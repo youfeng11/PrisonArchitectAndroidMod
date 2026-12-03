@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="mods_workshop_network_error">Download failed. Check your connection to Steam and try again.</string>
+    <string name="mods_workshop">Download from Steam Workshop</string>
+    <string name="mods_workshop_link">Workshop link or item ID</string>
+    <string name="mods_workshop_download">Download</string>
+    <string name="mods_workshop_unavailable">Steam has no public Prison Architect mod download for this item.</string>
     <string name="mods_open_repository">Open GitHub repository</string>
     <string name="mods_browser_unavailable">No app can open the GitHub link.</string>
     <string name="mods_launcher_label">PA Mod Manager</string>

@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +61,7 @@ internal class NativeModsActions(
     val remove: (NativeModStore.InstalledMod) -> Unit,
     val play: () -> Unit,
     val openRepository: () -> Unit,
+    val downloadWorkshop: (String) -> Unit,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -70,11 +74,13 @@ internal fun NativeModsScreen(
     val reorder = remember { ModReorderState() }
     var removing by rememberSaveable { mutableStateOf<String?>(null) }
     var details by rememberSaveable { mutableStateOf<String?>(null) }
+    var workshopInput by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(state.importPending) {
         if (state.importPending) {
             details = null
             removing = null
+            workshopInput = null
         }
     }
 
@@ -94,12 +100,38 @@ internal fun NativeModsScreen(
             onDismiss = { removing = null },
         )
     }
+    workshopInput?.let { input ->
+        val id = SteamWorkshop.itemId(input)
+        AlertDialog(
+            onDismissRequest = { workshopInput = null },
+            title = { Text(stringResource(R.string.mods_workshop)) },
+            text = {
+                OutlinedTextField(value = input, onValueChange = { workshopInput = it }, singleLine = true,
+                    label = { Text(stringResource(R.string.mods_workshop_link)) },
+                    isError = input.isNotBlank() && id == null)
+            },
+            confirmButton = {
+                TextButton(enabled = id != null && state.canEdit, onClick = {
+                    if (id != null) {
+                        workshopInput = null
+                        actions.downloadWorkshop(id)
+                    }
+                }) { Text(stringResource(R.string.mods_workshop_download)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { workshopInput = null }) { Text(stringResource(android.R.string.cancel)) }
+            },
+        )
+    }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.mods_title)) },
                 actions = {
+                    IconButton(enabled = state.canEdit, onClick = { workshopInput = "" }) {
+                        Icon(painterResource(R.drawable.ic_workshop_download), contentDescription = stringResource(R.string.mods_workshop))
+                    }
                     IconButton(onClick = actions.openRepository) {
                         Icon(painterResource(R.drawable.ic_github), contentDescription = stringResource(R.string.mods_open_repository))
                     }

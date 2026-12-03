@@ -14,6 +14,7 @@ private val sampleMods = listOf(
 
 private val previewActions = NativeModsActions(
     openRepository = {},
+    downloadWorkshop = {},
     pickMod = {},
     refresh = {},
     enable = { _, _ -> },

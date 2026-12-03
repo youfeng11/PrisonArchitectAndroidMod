@@ -107,6 +107,28 @@ internal class NativeModsModel(private val context: Context) : ViewModel() {
 
     fun offerExternalArchive(uri: Uri) = requestImport(ImportRequest(uri, confirm = true))
 
+    fun downloadWorkshop(id: String) = runTask {
+        var staged: NativeModStore.PreparedImport? = null
+        try {
+            withContext(Dispatchers.IO) {
+                SteamWorkshop.download(id) { staged = store.prepare(it) }
+            }
+            diagnostics.complete()
+            installReview = checkNotNull(staged)
+            staged = null
+        } catch (failure: SteamWorkshop.Unavailable) {
+            reportFailure(failure, R.string.mods_workshop_unavailable)
+        } catch (failure: SteamWorkshop.ConnectionFailure) {
+            reportFailure(failure, R.string.mods_workshop_network_error)
+        } catch (failure: java.net.SocketException) {
+            reportFailure(failure, R.string.mods_workshop_network_error)
+        } catch (failure: java.net.SocketTimeoutException) {
+            reportFailure(failure, R.string.mods_workshop_network_error)
+        } finally {
+            staged?.let { withContext(NonCancellable + Dispatchers.IO) { it.close() } }
+        }
+    }
+
     fun dismissInstall() = runTask {
         val prepared = installReview ?: return@runTask
         installReview = null
