@@ -70,7 +70,7 @@ internal object SteamWorkshop {
 
     private fun fetchDetails(id: String, client: OkHttpClient): JSONObject? {
         val form = FormBody.Builder().add("itemcount", "1").add("publishedfileids[0]", id).build()
-        return client.newCall(Request.Builder().url(DETAILS).post(form).build()).execute().use { response ->
+        return WattWorkshop.execute(client, Request.Builder().url(DETAILS).post(form).build()).use { response ->
             if (!response.isSuccessful) throw IOException("Steam API HTTP ${response.code}")
             val json = JSONObject(response.body.string())
             json.getJSONObject("response").optJSONArray("publishedfiledetails")?.optJSONObject(0)

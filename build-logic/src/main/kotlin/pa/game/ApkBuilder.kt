@@ -58,7 +58,7 @@ internal class ApkBuilder(private val tools: Toolchain, private val profile: V49
         ZipFile(source).use { stock ->
             ZipFile(compose).use { manager ->
                 val additions = manager.entries().asSequence().filter { entry ->
-                    entry.name == "resources.arsc" || entry.name.startsWith("res/") ||
+                    entry.name == "resources.arsc" || entry.name.startsWith("res/") || entry.name.startsWith("assets/") ||
                     entry.name.startsWith("lib/") || Regex("classes[0-9]*\\.dex").matches(entry.name) ||
                     entry.name.startsWith("META-INF/services/") || entry.name.startsWith("kotlin/")
                 }.associateByTo(linkedMapOf()) { it.name }

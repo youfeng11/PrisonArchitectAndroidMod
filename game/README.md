@@ -108,7 +108,11 @@ keytool -genkeypair -keystore signing/prisonarchitect.p12 -storetype PKCS12 -ali
 
 查询 Steam 条目信息或连接文件服务器发生短暂网络故障时，管理器会自动重试一次。文件传输中断时会清理未完成的下载；可在错误弹窗点「重新下载」沿用原编号，也可切换网络或从本地导入原包。
 
-工坊下载默认使用系统解析。遇到连接或解析故障时，重试会使用 [Watt Toolkit 的 DNS 预设](https://github.com/BeyondDimension/SteamTools/blob/8a4a2b32831b8e16c0d6f4ca83fafb344d955669/src/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy/Services/Net/IDnsAnalysisService.Constants.cs)，通过 DNSPod 和阿里 DNS 的 HTTPS 接口查询当前 Steam 域名。OkHttp 在候选地址间尝试连接，并以原域名校验服务器证书。查询仅涉及工坊接口、文件或封面服务器的域名；无需安装 Watt、启动 VPN 或修改系统 hosts。
+工坊列表和公开条目查询优先使用 Watt 的社区和 API 转发规则。管理器从 [Watt 官方客户端使用的规则接口](https://github.com/BeyondDimension/WTTS.MicroServices.ClientSDK/blob/c0cd81d24209cf50b254860a5341c3d784b5cbfd/src/BD.WTTS.MicroServices.ClientSDK/Services/Implementation/MicroServiceClientBase.Clients.cs#L342-L352) 更新这两个域名的转发目标。无法获取配置时沿用进程内最近一次结果或内置快照。请求连接到规则指定的转发目标，TLS 按规则的服务器名验证证书，HTTP Host 保留 Steam 域名。管理器只转发公开列表和条目查询，无需安装 Watt 或启动 VPN。
+
+原包、封面以及转发失败后的请求使用常规 Steam 线路。连接或解析失败时，管理器通过 DNSPod 和阿里 DNS 的 HTTPS 接口查询候选地址。
+
+浏览列表访问的是 `steamcommunity.com`。该域名连接失败时，管理器还会尝试 Google DNS（无结果时尝试 Cloudflare）提供的地址，再用原域名建立 HTTPS 连接。
 
 管理页会在安装或覆盖前离线检查 DLC 依赖。模组作者可在根清单中写入 `RequiredDLC "Going Green; Island Bound"`，这是本管理器约定的可选字段。管理页也识别说明里的常见中英文依赖声明。仅发现 `data/materials_dlc.txt`、`data/objects_d11_2.png` 或 `data/prefabs_dlc.txt` 时，卡片会提示「可能依赖 DLC」，详情列出对应文件。仅在 Steam 创意工坊页面声明的依赖，离线导入时无法识别。
 
