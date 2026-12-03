@@ -5,13 +5,10 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.io.UncheckedIOException
-import java.nio.ByteBuffer
-import java.nio.charset.CharacterCodingException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
-import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.nio.file.attribute.BasicFileAttributes
 import java.nio.file.attribute.FileTime
 import java.security.MessageDigest
@@ -138,7 +135,7 @@ internal class NativeModStore @JvmOverloads constructor(
             extract(download, content)
             Files.delete(download) // Keep only the extracted content while the dialog is open.
             progress.accept("REPAIR_MATERIALS")
-            repairModMaterialsIfPossible(content, freshImport = true)
+            ModMaterials.prepare(content, freshImport = true)
             progress.accept("READ_MANIFEST")
             val manifest = content.resolve(MANIFEST)
             val rawText = readSmallText(manifest, 64 * 1024)
@@ -258,7 +255,7 @@ internal class NativeModStore @JvmOverloads constructor(
         try {
             Files.list(mods).use { entries ->
                 for (dir in entries.iterator()) {
-                    if (Files.isDirectory(dir, NOFOLLOW_LINKS)) repairModMaterialsIfPossible(dir)
+                    if (Files.isDirectory(dir, NOFOLLOW_LINKS)) ModMaterials.prepare(dir)
                 }
             }
         } catch (_: IOException) {
@@ -392,52 +389,9 @@ internal class NativeModStore @JvmOverloads constructor(
         const val WORKSHOP_COVER = ".patools-workshop-cover"
         private const val LANGUAGE_DIRECTORY = "data/language/"
         private const val LANGUAGE_MANIFEST = LANGUAGE_DIRECTORY + MANIFEST
-        private const val MAX_MATERIALS = 8L * 1024 * 1024
         private val LINE_BREAK = Regex("\\R")
         private val FIELD_DELIMITER = Regex("[ \\t]+")
         private val METADATA_KEYS = setOf("Author", "Version", "Date", "Description", "RequiredDLC")
-
-        private fun materialsStamp(path: Path?): String =
-            if (path == null || !Files.isRegularFile(path, NOFOLLOW_LINKS)) "-" else
-                "${Files.size(path)}:${Files.getLastModifiedTime(path, NOFOLLOW_LINKS)}"
-
-        private fun repairModMaterialsIfPossible(mod: Path, freshImport: Boolean = false) {
-            try {
-                val data = child(mod, "data") ?: return
-                val materials = child(data, "materials.txt") ?: data.resolve("materials.txt")
-                val overlay = child(data, "materials_dlc.txt")
-                if (Files.notExists(materials, NOFOLLOW_LINKS) && overlay == null) return
-                val marker = mod.resolve(".patools-materials-v1")
-                fun stamp() = "${materialsStamp(materials)}|${materialsStamp(overlay)}"
-                if (!freshImport && Files.isRegularFile(marker, NOFOLLOW_LINKS) && Files.size(marker) < 256 &&
-                    readSmallText(marker, 256) == stamp()) return
-                val source = if (Files.notExists(materials, NOFOLLOW_LINKS)) byteArrayOf() else {
-                    if (!Files.isRegularFile(materials, NOFOLLOW_LINKS) || Files.size(materials) > MAX_MATERIALS) return
-                    Files.readAllBytes(materials)
-                }
-                val repaired = MaterialDefinitionRepair.repairNestedSprites(source)
-                if (repaired != null) writeAtomically(materials, repaired)
-                if (overlay != null && Files.isRegularFile(overlay, NOFOLLOW_LINKS) && Files.size(overlay) in 1..MAX_MATERIALS) {
-                    val desktop = Files.readAllBytes(overlay)
-                    if (!source.contentEquals(desktop)) {
-                        val merged = MobileCallouts.merge(repaired ?: source, desktop)
-                        if (merged != null && merged.size <= MAX_MATERIALS) writeAtomically(materials, merged)
-                    }
-                }
-                writeAtomically(marker, stamp().toByteArray())
-            } catch (_: IOException) {
-                // The original material file stays in place on a failed read or write.
-            } catch (_: RuntimeException) {
-                // Skip definitions the repair cannot safely interpret.
-            }
-        }
-
-        private fun child(directory: Path, name: String): Path? {
-            if (!Files.isDirectory(directory, NOFOLLOW_LINKS)) return null
-            return Files.list(directory).use { entries ->
-                entries.filter { it.fileName.toString().equals(name, ignoreCase = true) }.findFirst().orElse(null)
-            }
-        }
 
         private fun findRoot(source: ModArchive): String {
             val roots = mutableListOf<String>()
@@ -506,27 +460,6 @@ internal class NativeModStore @JvmOverloads constructor(
                 metadata[fields[0]] = value.replace("\\r\\n", "\n").replace("\\n", "\n").replace("\\r", "\n")
             }
             return metadata
-        }
-
-        @JvmStatic
-        @Throws(IOException::class)
-        fun writeAtomically(target: Path, contents: ByteArray) {
-            val staged = Files.createTempFile(target.parent, ".patools-write-", ".tmp")
-            try {
-                Files.write(staged, contents)
-                Files.move(staged, target, ATOMIC_MOVE, REPLACE_EXISTING)
-            } finally {
-                Files.deleteIfExists(staged)
-            }
-        }
-
-        private fun readSmallText(path: Path, limit: Int): String {
-            if (Files.size(path) > limit) throw InvalidModException(ModError.TEXT_SIZE)
-            try {
-                return Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(Files.readAllBytes(path))).toString()
-            } catch (_: CharacterCodingException) {
-                throw InvalidModException(ModError.TEXT_ENCODING)
-            }
         }
 
         private fun copy(input: InputStream, output: OutputStream, limit: Long, crc: CRC32? = null): Long {

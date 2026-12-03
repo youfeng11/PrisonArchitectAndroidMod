@@ -20,7 +20,7 @@ final class VerifyNativeModStore {
         verifyDlcApproval(Files.createDirectory(files.resolve("dlc-approval")));
         Path atomicTarget = files.resolve("atomic-write-check.txt");
         Files.write(atomicTarget, "original".getBytes(StandardCharsets.UTF_8));
-        NativeModStore.writeAtomically(atomicTarget, "replacement".getBytes(StandardCharsets.UTF_8));
+        ModFilesKt.writeAtomically(atomicTarget, "replacement".getBytes(StandardCharsets.UTF_8));
         require(read(atomicTarget).equals("replacement"));
         Files.delete(atomicTarget);
         // Force rename failure after staging completed and verify it is cleaned up.
@@ -28,7 +28,7 @@ final class VerifyNativeModStore {
         Path retained = atomicTarget.resolve("original.txt");
         Files.write(retained, "original".getBytes(StandardCharsets.UTF_8));
         try {
-            NativeModStore.writeAtomically(atomicTarget, "replacement".getBytes(StandardCharsets.UTF_8));
+            ModFilesKt.writeAtomically(atomicTarget, "replacement".getBytes(StandardCharsets.UTF_8));
             throw new AssertionError("A nonempty directory was overwritten");
         } catch (IOException expected) {
             require(read(retained).equals("original"));
