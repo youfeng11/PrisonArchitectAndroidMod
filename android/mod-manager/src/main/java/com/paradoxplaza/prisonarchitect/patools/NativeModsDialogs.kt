@@ -87,6 +87,7 @@ internal fun ModInstallDialog(
     replacing: Boolean,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    requirements: WorkshopRequirements? = null,
 ) {
     val confirmLabel = when {
         warning == null -> if (replacing) R.string.mods_replace else R.string.mods_import
@@ -100,6 +101,7 @@ internal fun ModInstallDialog(
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(if (replacing) stringResource(R.string.mods_replace_message, name) else name)
                 warning?.let { ModDlcNotice(it, detailed = true) }
+                requirements?.let { ModRequirementsNotice(it) }
             }
         },
         confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(confirmLabel)) } },
@@ -115,6 +117,7 @@ internal fun ModDetailsDialog(mod: NativeModStore.InstalledMod, onClose: () -> U
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 mod.dlcWarning?.let { ModDlcNotice(it, detailed = true) }
+                mod.requirements?.let { ModRequirementsNotice(it) }
                 if (mod.author.isNotBlank()) Text(stringResource(R.string.mods_author, mod.author))
                 if (mod.version.isNotBlank()) Text(stringResource(R.string.mods_version, mod.version))
                 if (mod.date.isNotBlank()) Text(stringResource(R.string.mods_date, mod.date))

@@ -38,11 +38,15 @@ internal fun ModDlcNotice(warning: ModDlcWarning, detailed: Boolean = false, mod
                     modifier = Modifier.size(18.dp),
                 )
                 Text(
-                    stringResource(if (warning.declared.isEmpty()) R.string.mods_dlc_possible else R.string.mods_dlc_required),
+                    stringResource(if (warning.declared.isEmpty() && warning.workshop.isEmpty()) R.string.mods_dlc_possible else R.string.mods_dlc_required),
                     style = MaterialTheme.typography.labelLarge,
                 )
             }
             if (detailed) {
+                if (warning.workshop.isNotEmpty()) Text(
+                    stringResource(R.string.mods_dlc_workshop, warning.workshop.joinToString("\n")),
+                    style = MaterialTheme.typography.bodySmall,
+                )
                 if (warning.declared.isNotEmpty()) {
                     Text(
                         stringResource(R.string.mods_dlc_declared, warning.declared.joinToString("\n")),

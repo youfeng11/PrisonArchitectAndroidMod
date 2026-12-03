@@ -1,5 +1,7 @@
 package com.paradoxplaza.prisonarchitect.patools.workshop
 
+import com.paradoxplaza.prisonarchitect.patools.WorkshopRequirements
+
 internal data class WorkshopQuery(
     val text: String = "",
     val page: Int = 1,
@@ -23,4 +25,5 @@ internal data class WorkshopDetailsUiState(
     val screenshots: List<String> = emptyList(),
     val galleryLoading: Boolean = false,
     val galleryFailure: String? = null,
+    val requirements: WorkshopRequirements? = null,
 )

@@ -35,17 +35,13 @@ internal object SteamWorkshop {
                        val size: Long, val created: Long, val updated: Long, val tags: List<String>,
                        val cover: String?, val subscriptions: Long)
 
-    fun screenshots(id: String): List<String> {
+    fun page(id: String): WorkshopPage {
         require(itemId(id) == id)
         return connectWithRetry(Stage.DETAILS) { client ->
             val url = "https://steamcommunity.com/sharedfiles/filedetails/?id=$id"
             WattWorkshop.execute(client, Request.Builder().url(url).build()).use { response ->
-                if (!response.isSuccessful) throw IOException("Workshop screenshots HTTP ${response.code}")
-                val html = response.body.string()
-                val data = Regex("""\bvar\s+rgFullScreenshotURLs\s*=\s*\[(.*?)];""", RegexOption.DOT_MATCHES_ALL)
-                    .find(html)?.groupValues?.get(1) ?: throw IOException("Missing Workshop screenshot data")
-                Regex("""['"]url['"]\s*:\s*['"]([^'"]+)['"]""").findAll(data)
-                    .mapNotNull { steamFileUrl(it.groupValues[1])?.toString() }.distinct().toList()
+                if (!response.isSuccessful) throw IOException("Workshop page HTTP ${response.code}")
+                WorkshopPage.parse(id, response.body.string())
             }
         }
     }
@@ -118,7 +114,7 @@ internal object SteamWorkshop {
         }
     }
 
-    fun <T> download(id: String, consume: (InputStream, (() -> InputStream)?) -> T): T {
+    fun <T> download(id: String, consume: (InputStream, (() -> InputStream)?, com.paradoxplaza.prisonarchitect.patools.WorkshopRequirements) -> T): T {
         require(itemId(id) == id)
         val item = connectWithRetry(Stage.DETAILS) { fetchDetails(id, it) }
         if (item == null || item.optInt("result") != 1 || item.optInt("consumer_app_id") != 233450 ||
@@ -126,15 +122,20 @@ internal object SteamWorkshop {
         val url = steamFileUrl(item.optString("file_url")) ?: throw Unavailable()
         val cover = steamFileUrl(item.optString("preview_url"))
         val fetchCover = cover?.let { preview -> { openCover(preview) } }
+        val requirements = try {
+            page(id).requirements
+        } catch (_: IOException) {
+            com.paradoxplaza.prisonarchitect.patools.WorkshopRequirements(id, checked = false)
+        }
         val stream = connectWithRetry(Stage.FILE) { openFile(url, item.optLong("file_size", -1), it) }
-        return stream.use { consume(it, fetchCover) }
+        return stream.use { consume(it, fetchCover, requirements) }
     }
 
     private fun openCover(url: URL) = connectWithRetry(Stage.FILE) { client ->
         openFile(url, -1, client.newBuilder().callTimeout(5_000, MILLISECONDS).build())
     }
 
-    private fun steamFileUrl(value: String): URL? = runCatching { URL(value) }.getOrNull()?.takeIf {
+    internal fun steamFileUrl(value: String): URL? = runCatching { URL(value) }.getOrNull()?.takeIf {
         it.protocol == "https" && it.userInfo == null && it.port in setOf(-1, 443) &&
             (it.host.endsWith(".steamusercontent.com", true) || it.host.endsWith(".steamstatic.com", true))
     }

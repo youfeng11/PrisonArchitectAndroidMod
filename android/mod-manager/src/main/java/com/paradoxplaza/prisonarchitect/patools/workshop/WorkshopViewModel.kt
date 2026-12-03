@@ -37,7 +37,7 @@ internal class WorkshopViewModel @Inject constructor(
         if (!retry && detailsState.value.detailId == id && detailRequest != null) return
         detailRequest?.cancel()
         mutableDetailsState.value = detailsState.value.copy(detailId = id, details = null, detailFailure = null,
-            screenshots = emptyList(), galleryLoading = true, galleryFailure = null)
+            screenshots = emptyList(), galleryLoading = true, galleryFailure = null, requirements = null)
         detailRequest = viewModelScope.launch {
             try {
                 val details = repository.details(id)
@@ -48,8 +48,8 @@ internal class WorkshopViewModel @Inject constructor(
                 mutableDetailsState.value = detailsState.value.copy(detailFailure = failure.localizedMessage ?: failure.javaClass.simpleName)
             }
             try {
-                val screenshots = repository.screenshots(id)
-                mutableDetailsState.value = detailsState.value.copy(screenshots = screenshots, galleryLoading = false)
+                val page = repository.page(id)
+                mutableDetailsState.value = detailsState.value.copy(screenshots = page.screenshots, requirements = page.requirements, galleryLoading = false)
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (failure: Exception) {

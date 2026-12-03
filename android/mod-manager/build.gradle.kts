@@ -41,6 +41,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(libs.jsoup)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(platform(libs.androidx.compose.bom))

@@ -17,5 +17,5 @@ internal class ModImports @Inject constructor(
     }
 
     fun fromWorkshop(id: String): NativeModStore.PreparedImport =
-        SteamWorkshop.download(id) { archive, cover -> store.prepare(archive, cover) }
+        SteamWorkshop.download(id) { archive, cover, requirements -> store.prepare(archive, cover, requirements) }
 }

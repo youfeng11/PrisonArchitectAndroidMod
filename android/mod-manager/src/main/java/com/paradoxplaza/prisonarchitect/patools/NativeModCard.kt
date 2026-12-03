@@ -71,6 +71,12 @@ internal fun NativeModCard(
                 )
             }
             mod.dlcWarning?.let { ModDlcNotice(it, modifier = Modifier.padding(top = 6.dp)) }
+            val requiredMods = mod.requirements?.mods.orEmpty()
+            if (requiredMods.isNotEmpty()) Text(
+                stringResource(R.string.ws_required_mod_count, requiredMods.size),
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(top = 6.dp),
+            )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (mod.enabled) {
                     TextButton(enabled = controlsEnabled && canMoveToTop, onClick = onMoveToTop) {

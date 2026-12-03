@@ -29,13 +29,14 @@ internal class NativeModStore @JvmOverloads constructor(
         @JvmField val loadPosition: Int,
         @JvmField val dlcWarning: ModDlcWarning? = null,
     ) {
+        val requirements = WorkshopRequirements.read(directory, manifest["FileID"].orEmpty())
         @JvmField val name = manifest.getValue("Name")
         @JvmField val enabled = loadPosition >= 0
         @JvmField val author = manifest["Author"].orEmpty()
         @JvmField val version = manifest["Version"].orEmpty()
         @JvmField val date = manifest["Date"].orEmpty()
         @JvmField val description = manifest["Description"].orEmpty()
-        val workshopId = manifest["FileID"].orEmpty().removePrefix("F").takeIf { it.matches(Regex("[1-9][0-9]{0,19}")) }
+        val workshopId = requirements?.itemId ?: manifest["FileID"].orEmpty().removePrefix("F").takeIf { it.matches(Regex("[1-9][0-9]{0,19}")) }
     }
 
     @Throws(IOException::class)
@@ -102,6 +103,7 @@ internal class NativeModStore @JvmOverloads constructor(
         val dlcWarning: ModDlcWarning?,
         internal val previous: InstallTarget?,
         private var staging: Path?,
+        val requirements: WorkshopRequirements? = null,
     ) : Closeable {
         val replacesExisting: Boolean get() = previous != null
 
@@ -124,7 +126,8 @@ internal class NativeModStore @JvmOverloads constructor(
 
     @Throws(IOException::class)
     @JvmOverloads
-    fun prepare(input: InputStream, workshopCover: (() -> InputStream)? = null): PreparedImport {
+    fun prepare(input: InputStream, workshopCover: (() -> InputStream)? = null,
+                requirements: WorkshopRequirements? = null): PreparedImport {
         cleanAbandonedImportsOnFirstUse()
         progress.accept("COPY_ARCHIVE")
         val staging = Files.createTempDirectory(files, STAGING_PREFIX)
@@ -145,6 +148,7 @@ internal class NativeModStore @JvmOverloads constructor(
             if (text.length != rawText.length) Files.write(manifest, text.toByteArray())
             val metadata = manifestMetadata(text)
             val name = metadata.getValue("Name")
+            requirements?.save(content, metadata["FileID"].orEmpty())
             val warning = ModDlcWarning.detect(content, metadata)
             if (workshopCover != null && Files.notExists(content.resolve(THUMBNAIL))) {
                 val cover = content.resolve(WORKSHOP_COVER)
@@ -159,7 +163,7 @@ internal class NativeModStore @JvmOverloads constructor(
                 }
             }
             progress.accept("CHECK_INSTALLED")
-            val result = PreparedImport(name, warning, installedTarget(name), staging)
+            val result = PreparedImport(name, warning, installedTarget(name), staging, requirements)
             prepared = true
             return result
         } finally {

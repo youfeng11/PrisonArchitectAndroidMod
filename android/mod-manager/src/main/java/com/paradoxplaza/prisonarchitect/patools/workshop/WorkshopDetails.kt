@@ -15,6 +15,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.paradoxplaza.prisonarchitect.patools.ModActionLabel
 import com.paradoxplaza.prisonarchitect.patools.R
+import com.paradoxplaza.prisonarchitect.patools.ModRequirementsNotice
+import com.paradoxplaza.prisonarchitect.patools.ModDlcWarning
+import com.paradoxplaza.prisonarchitect.patools.ModDlcNotice
 import java.text.DateFormat
 import java.util.Date
 
@@ -57,6 +60,15 @@ internal fun WorkshopDetails(item: SteamWorkshop.Item, canEdit: Boolean, showPro
                 Text(stringResource(R.string.ws_subscribers, item.subscriptions), color = MaterialTheme.colorScheme.primary)
                 if (installed) Text(stringResource(R.string.ws_installed), color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelLarge)
+                state.requirements?.takeIf { state.detailId == item.id }?.let { requirements ->
+                    if (requirements.dlc.isNotEmpty()) {
+                        ModDlcNotice(ModDlcWarning(emptyList(), emptyList(), requirements.dlc), detailed = true)
+                    }
+                    ModRequirementsNotice(requirements)
+                }
+                if (state.detailId == item.id && state.galleryFailure != null) {
+                    Text(stringResource(R.string.ws_requirements_unknown), style = MaterialTheme.typography.bodySmall)
+                }
                 if (details != null) {
                     HorizontalDivider()
                     Text(stringResource(R.string.ws_file_details), style = MaterialTheme.typography.titleMedium)

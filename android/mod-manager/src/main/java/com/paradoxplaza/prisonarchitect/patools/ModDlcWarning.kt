@@ -7,7 +7,7 @@ import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 
 /** Offline evidence available both in a staged mod and after installation. */
-internal data class ModDlcWarning(val declared: List<String>, val signals: List<String>) {
+internal data class ModDlcWarning(val declared: List<String>, val signals: List<String>, val workshop: List<String> = emptyList()) {
     companion object {
         private val dlcRelatedFiles = listOf("materials_dlc.txt", "objects_d11_2.png", "prefabs_dlc.txt")
         private val noRequirement = setOf("no", "none", "false", "0", "n/a", "无", "無", "无需", "無需")
@@ -49,7 +49,9 @@ internal data class ModDlcWarning(val declared: List<String>, val signals: List<
                     }.distinct().take(8).toList()
             }
             val signals = dlcRelatedPaths(modDirectory)
-            return if (declared.isEmpty() && signals.isEmpty()) null else ModDlcWarning(declared, signals)
+            val workshop = WorkshopRequirements.read(modDirectory, manifest["FileID"].orEmpty())?.dlc.orEmpty()
+            return if (declared.isEmpty() && signals.isEmpty() && workshop.isEmpty()) null
+                else ModDlcWarning(declared, signals, workshop)
         }
 
         private fun dlcRelatedPaths(modDirectory: Path): List<String> {

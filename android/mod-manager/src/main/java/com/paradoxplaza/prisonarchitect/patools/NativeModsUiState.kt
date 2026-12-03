@@ -6,7 +6,7 @@ internal class ModNotice(@StringRes val resource: Int, vararg arguments: String)
     val args = arguments
 }
 internal class ModOperationError(val notice: ModNotice, val details: String, val workshopId: String? = null)
-internal data class InstallReview(val name: String, val dlcWarning: ModDlcWarning?, val replacesExisting: Boolean)
+internal data class InstallReview(val name: String, val dlcWarning: ModDlcWarning?, val replacesExisting: Boolean, val requirements: WorkshopRequirements? = null)
 
 internal data class NativeModsUiState(
     val mods: List<NativeModStore.InstalledMod> = emptyList(),

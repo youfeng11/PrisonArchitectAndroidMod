@@ -18,6 +18,7 @@ final class VerifyNativeModStore {
         Path files = Paths.get(arguments[0]);
         VerifyModDlcWarning.verify(files);
         verifyDlcApproval(Files.createDirectory(files.resolve("dlc-approval")));
+        verifyWorkshopApproval(Files.createDirectory(files.resolve("workshop-approval")));
         Path atomicTarget = files.resolve("atomic-write-check.txt");
         Files.write(atomicTarget, "original".getBytes(StandardCharsets.UTF_8));
         ModFilesKt.writeAtomically(atomicTarget, "replacement".getBytes(StandardCharsets.UTF_8));
@@ -295,6 +296,34 @@ final class VerifyNativeModStore {
         System.out.println("ZIP roots, UTF-8/GBK names, corrupt archives, invalid manifests, failed reads, "
                 + "unavailable native reader, staging cleanup, "
                 + "selection migration, load order, update recovery, removal and traversal rejection verified.");
+    }
+
+    private static void verifyWorkshopApproval(Path files) throws IOException {
+        NativeModStore store = new NativeModStore(files);
+        WorkshopRequirements evidence = new WorkshopRequirements("123", Arrays.asList("Going Green"),
+                Arrays.asList(new RequiredWorkshopMod("456", "Fixes & Qol")), true);
+        String[] paths = {"manifest.txt"};
+        String[] contents = {"Name \"Workshop Test\"\n"};
+        try (NativeModStore.PreparedImport pending = store.prepare(archive(paths, contents), null, evidence)) {
+            require(pending.getDlcWarning().getWorkshop().equals(evidence.getDlc()));
+            require(pending.getRequirements().equals(evidence));
+            require(store.list().isEmpty());
+        }
+        require(countStagedImports(files) == 0);
+        NativeModStore.PreparedImport approved = store.prepare(archive(paths, contents), null, evidence);
+        store.commit(approved, false);
+        NativeModStore.InstalledMod installed = new NativeModStore(files).list().get(0);
+        require(installed.getRequirements().equals(evidence));
+        require(installed.dlcWarning.getWorkshop().equals(evidence.getDlc()));
+        store.setEnabled(installed, false);
+        require(new NativeModStore(files).list().get(0).getRequirements().equals(evidence));
+        // A later local replacement must not inherit old Workshop evidence.
+        try (NativeModStore.PreparedImport local = store.prepare(archive(paths, contents))) {
+            store.commit(local, true);
+        }
+        installed = new NativeModStore(files).list().get(0);
+        require(installed.getRequirements() == null && installed.dlcWarning == null);
+        System.out.println("Workshop requirements verified through review, cancel, install, reload and replacement.");
     }
 
     private static void verifyDlcApproval(Path files) throws IOException {

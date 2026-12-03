@@ -12,8 +12,10 @@ libarchive = "1.1.6"
 okhttp = "5.5.1"
 smali = "3.0.10"
 junit = "4.13.2"
+jsoup = "1.24.1"
 
 [libraries]
+jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
 hilt-compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "hilt" }
 androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose-bom" }

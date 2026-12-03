@@ -2,10 +2,36 @@ package com.paradoxplaza.prisonarchitect.patools
 
 import java.nio.file.Files
 import java.nio.file.Path
+import com.paradoxplaza.prisonarchitect.patools.workshop.WorkshopPage
 
 internal object VerifyModDlcWarning {
     @JvmStatic
     fun verify(root: Path) {
+        val page = WorkshopPage.parse("123", """
+            <div class="apphub_AppName">Prison Architect</div>
+            <div class="workshopItemTitle">Dependency Test</div>
+            <p>This description mentions Going Green but declares no requirement here.</p>
+            <div class="requiredDLCContainer">
+                <span class="requiredDLCName"><a href="https://store.steampowered.com/app/1493470">Going Green</a></span>
+            </div>
+            <div id="RequiredItems">
+                <a href="https://steamcommunity.com/workshop/filedetails/?id=456">
+                    <div class="requiredItem">Fixes &amp; Qol</div>
+                </a>
+            </div>
+        """.trimIndent())
+        check(page.requirements.dlc == listOf("Going Green"))
+        check(page.requirements.mods == listOf(RequiredWorkshopMod("456", "Fixes & Qol")))
+        val cached = Files.createDirectory(root.resolve("workshop-requirements"))
+        page.requirements.save(cached)
+        check(WorkshopRequirements.read(cached, "F123") == page.requirements)
+        check(WorkshopRequirements.read(cached, "F999") == null)
+        val warning = ModDlcWarning.detect(cached, mapOf("FileID" to "F123"))
+        check(warning?.workshop == listOf("Going Green") && warning.declared.isEmpty())
+        WorkshopRequirements("123", checked = false).save(cached)
+        check(WorkshopRequirements.read(cached, "F123")?.checked == false)
+        check(ModDlcWarning.detect(cached, mapOf("FileID" to "F123")) == null)
+
         val mod = Files.createDirectory(root.resolve("dlc-evidence"))
         fun warn(vararg fields: Pair<String, String>) = ModDlcWarning.detect(mod, mapOf(*fields))
 

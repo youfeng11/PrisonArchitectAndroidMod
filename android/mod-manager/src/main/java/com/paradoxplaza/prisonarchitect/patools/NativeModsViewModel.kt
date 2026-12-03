@@ -113,7 +113,7 @@ internal class NativeModsViewModel @Inject constructor(
 
     private fun review(prepared: NativeModStore.PreparedImport) {
         installReview = prepared
-        state = state.copy(review = InstallReview(prepared.name, prepared.dlcWarning, prepared.replacesExisting))
+        state = state.copy(review = InstallReview(prepared.name, prepared.dlcWarning, prepared.replacesExisting, prepared.requirements))
     }
 
     fun dismissInstall() = runTask {

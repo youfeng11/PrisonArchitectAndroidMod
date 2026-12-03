@@ -60,6 +60,7 @@ internal fun NativeModsRoute(model: NativeModsViewModel, workshop: WorkshopViewM
                 name = review.name,
                 warning = review.dlcWarning,
                 replacing = review.replacesExisting,
+                requirements = review.requirements,
                 onConfirm = model::confirmInstall,
                 onDismiss = model::dismissInstall,
             )

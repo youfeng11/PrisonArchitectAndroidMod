@@ -122,7 +122,9 @@ keytool -genkeypair -keystore signing/prisonarchitect.p12 -storetype PKCS12 -ali
 
 浏览列表访问的是 `steamcommunity.com`。该域名连接失败时，管理器还会尝试 Google DNS（无结果时尝试 Cloudflare）提供的地址，再用原域名建立 HTTPS 连接。
 
-管理页会在安装或覆盖前离线检查 DLC 依赖。模组作者可在根清单中写入 `RequiredDLC "Going Green; Island Bound"`，这是本管理器约定的可选字段。管理页也识别说明里的常见中英文依赖声明。仅发现 `data/materials_dlc.txt`、`data/objects_d11_2.png` 或 `data/prefabs_dlc.txt` 时，卡片会提示「可能依赖 DLC」，详情列出对应文件。仅在 Steam 创意工坊页面声明的依赖，离线导入时无法识别。
+管理页会在安装或覆盖前检查 DLC 依赖。模组作者可在根清单中写入 `RequiredDLC "Going Green; Island Bound"`，这是本管理器约定的可选字段。管理页也识别说明里的常见中英文依赖声明。仅发现 `data/materials_dlc.txt`、`data/objects_d11_2.png` 或 `data/prefabs_dlc.txt` 时，卡片会提示「可能依赖 DLC」，详情列出对应文件。
+
+工坊详情从 Steam 页面的「所需 DLC」和「所需模组」区域分别读取明确声明。从工坊下载安装时会重新核对页面，并将声明保存到该次安装的本地记录，供安装确认、卡片和已安装详情显示。DLC 警告标明其来自工坊，前置模组单独显示名称与编号，不会自动安装。查询失败时提示尚未核对依赖，并继续保留包内检查结果。本地压缩包导入仍按包内证据判断；之前未保存工坊记录的模组，可通过工坊重新下载安装后补充声明。
 
 有警告时可以取消或继续导入。取消会丢弃暂存内容，原有模组和启用顺序保持不变。安装后，警告也会显示在模组卡片和详情中。
 
