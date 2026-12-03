@@ -178,6 +178,7 @@
     "EVENT_ENTRY_HOOK": "0x984b5c",
     "JOB_PATHS_HOOK": "0xaac890",
     "JOB_ENTRY_HOOK": "0xaaccbc",
+    "GRANT_PATHS_HOOK": "0x9a6990",
     "PREFAB_PATHS_HOOK": "0x930fd0",
     "PREFAB_ENTRY_HOOK": "0x931148",
     "SOUND_SAMPLE_HOOK": "0xb503b4",
@@ -793,6 +794,13 @@
       "address": "0x92000c",
       "expected": "0xebea5357",
       "target": "open_mod_text",
+      "link": true,
+      "condition": 14
+    },
+    {
+      "address": "0x9a6990",
+      "expected": "0xebe88a23",
+      "target": "list_grant_files",
       "link": true,
       "condition": 14
     },

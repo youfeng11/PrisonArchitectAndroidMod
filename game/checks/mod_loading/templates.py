@@ -9,7 +9,7 @@ from unicorn.arm_const import (
 )
 
 from patch_profile import (
-    EVENTS_LOAD_HOOK, EVENT_ENTRY_HOOK, EVENT_OVERLAY, JOB_ENTRY_HOOK, JOB_PATHS_HOOK,
+    EVENTS_LOAD_HOOK, EVENT_ENTRY_HOOK, EVENT_OVERLAY, GRANT_PATHS_HOOK, JOB_ENTRY_HOOK, JOB_PATHS_HOOK,
     PREFAB_ENTRY_HOOK, PREFAB_PATHS_HOOK, FAST_LIST_INSERT, NATIVE_ATLAS_IMPORTS,
     SPRITE_REPLACEMENT_IMPORTS,
 )
@@ -148,6 +148,9 @@ def verify_template_layers(arm, base, app, stack):
     mode = "base-first"
     run(JOB_PATHS_HOOK, app, source, paths, 1)
     assert [game_string(array + 12 * i) for i in range(3)] == [b"Base", b"ModA", b"ModB"]
+    arm.mem_write(paths, pack("<3I", array, 8, 0))
+    run(GRANT_PATHS_HOOK, app, source, paths, 1)
+    assert [game_string(array + 12 * i) for i in range(3)] == [b"ModB", b"ModA", b"Base"], "grant priority"
     mode = "prefab"
     prefab_path = b"data/prefabs.txt"
     arm.mem_write(source, pack("<3I", 33, len(prefab_path), source + 32))

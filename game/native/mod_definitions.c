@@ -60,6 +60,19 @@ extern int append_job(JobTemplates *, const JobTemplate *, int);
 extern int append_prefab(Prefabs *, const Prefab *, int);
 extern void initialise_prefab(Prefab *);
 
+/* GrantSystem keeps the first objective with a given name. Visit higher
+ * priority scripts first, leaving the base script last for missing names. */
+void list_grant_files(void *mods, const GameString *path, GameStringList *files, bool include_base) {
+    int first = files->count;
+    get_mod_file_paths(mods, path, files, include_base);
+    int last = files->count - 1 - (include_base ? 1 : 0);
+    while (first < last) {
+        GameString tmp = files->items[first];
+        files->items[first++] = files->items[last];
+        files->items[last--] = tmp;
+    }
+}
+
 void add_base_needs_file(void *mods, const GameString *path, GameStringList *files, bool include_base) {
     (void)mods;
     (void)include_base;

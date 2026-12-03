@@ -23,7 +23,7 @@ _Static_assert(sizeof(GameString) == 12, "v49 libc++ string layout");
 
 typedef struct { GameString path; uint8_t reserved[96]; } Mod;
 typedef struct { const Mod *mods; int capacity, count; } ModList;
-typedef struct { const GameString *items; int capacity, count; } GameStringList;
+typedef struct { GameString *items; int capacity, count; } GameStringList;
 typedef struct { void (*const *vtable)(void *); } BinaryReader;
 typedef struct TextReader TextReader;
 typedef struct Directory Directory;
