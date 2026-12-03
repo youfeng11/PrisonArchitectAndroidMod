@@ -35,7 +35,7 @@
 
 ## 工具与构建参数
 
-固定版本为 Gradle 9.6.0、AGP 9.5.1、Compose 插件 2.2.10、Build Tools 36.1.0、NDK 29.0.13113456。smali／baksmali 3.0.10 通过 Gradle 解析。
+Gradle Wrapper 使用 Gradle 9.6.0，构建工具使用 Build Tools 36.1.0 和 NDK 29.0.13113456。Android 插件、模组管理器依赖、smali／baksmali 和构建测试依赖的版本统一维护在 [Gradle 版本目录](../gradle/libs.versions.toml)。
 
 | 参数 | 默认值或用途 |
 | --- | --- |

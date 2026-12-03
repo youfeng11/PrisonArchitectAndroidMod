@@ -1,10 +1,8 @@
 plugins {
-    id("com.android.application") version "9.5.1"
-    id("org.jetbrains.kotlin.plugin.compose") version "2.2.10"
-    id("org.jetbrains.kotlin.plugin.serialization") version "2.2.10"
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
-
-val libarchive = "me.zhanghai.android.libarchive:library:1.1.6"
 
 android {
     namespace = "com.paradoxplaza.prisonarchitect.patools"
@@ -41,14 +39,14 @@ kotlin {
 }
 
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2026.09.00"))
-    implementation("androidx.activity:activity-compose:1.13.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.0")
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.navigation3:navigation3-ui:1.0.1")
-    implementation("io.coil-kt.coil3:coil-compose:3.3.0")
-    implementation("io.coil-kt.coil3:coil-network-okhttp:3.3.0")
-    add("previewImplementation", "androidx.compose.ui:ui-tooling")
-    implementation(libarchive)
-    implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:5.5.1")
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.navigation3.ui)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
+    add("previewImplementation", libs.androidx.compose.ui.tooling)
+    implementation(libs.libarchive)
+    implementation(libs.okhttp.dnsoverhttps)
 }

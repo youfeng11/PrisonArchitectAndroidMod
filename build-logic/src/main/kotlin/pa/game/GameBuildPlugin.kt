@@ -63,8 +63,6 @@ class GameBuildPlugin : Plugin<Project> {
         val profile = root.resolve("game/profiles/v49.json")
         val sdkDir = file(sdkPath.ifEmpty { "." })
         val smali = configurations.create("gameSmali") { isCanBeConsumed = false }
-        dependencies.add(smali.name, "com.android.tools.smali:smali:3.0.10")
-        dependencies.add(smali.name, "com.android.tools.smali:smali-baksmali:3.0.10")
         val preflight = tasks.register("validateGameInputs") {
             group = "game"
             doLast {

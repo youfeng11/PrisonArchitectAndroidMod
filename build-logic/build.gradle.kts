@@ -2,7 +2,7 @@ plugins { `kotlin-dsl` }
 repositories { google(); mavenCentral(); gradlePluginPortal() }
 dependencies {
     implementation(localGroovy())
-    testImplementation("junit:junit:4.13.2")
+    testImplementation(libs.junit)
 }
 gradlePlugin {
     plugins {
