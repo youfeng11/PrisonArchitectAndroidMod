@@ -42,7 +42,9 @@ static void apply_complaint_icons(Bitmap *atlas, Image *uploaded_ui, bool ui) {
         if (files.count || !ui) {
             Bitmap png;
             if (read_png(&png, open_mod_binary(filesystem, &layer, &png_path, 1))) {
-                if (png.rows && png.height > 0 && png.height <= 4096 && png.width == columns * png.height) {
+                int cell = png.width > 0 ? (unsigned)png.width / columns : 0;
+                if (png.rows && cell > 0 && cell * columns == png.width && png.height <= 4096 &&
+                    cell <= png.height) {
                     if (!stock_loaded) {
                         construct_sprite_bank(&stock.bank);
                         load_sprite_bank_path(&stock.bank, &target_path);
@@ -69,7 +71,8 @@ static void apply_complaint_icons(Bitmap *atlas, Image *uploaded_ui, bool ui) {
                             name = &alias;
                         }
                         const Sprite *icon = files.count ? lookup_sprite(&source.bank, name) : target;
-                        if (!icon || icon->w != 1 || icon->h != 1 || icon->y != 0 || icon->x < 0 || icon->x >= columns) continue;
+                        if (!icon || icon->w != 1 || icon->h != 1 || icon->x < 0 || icon->x >= columns ||
+                            icon->y < 0 || icon->y >= png.height || (icon->y + 1) * cell > png.height) continue;
                         Rect frame = {target->x, target->y, target->w, target->h};
                         if (!ui) {
                             if (frame.x < 0 || frame.x >= columns || frame.y != 0 || frame.w != 1 || frame.h != 1) continue;
@@ -77,7 +80,8 @@ static void apply_complaint_icons(Bitmap *atlas, Image *uploaded_ui, bool ui) {
                         }
                         if (frame.w <= 0 || frame.h <= 0 || frame.x < 0 || frame.y < 0 ||
                             frame.w > width - frame.x || frame.h > height - frame.y) continue;
-                        Rect crop = {icon->x * png.height, 0, png.height, png.height};
+                        // Spritebank rows start at the top, decoded bitmap rows at the bottom.
+                        Rect crop = {icon->x * cell, png.height - (icon->y + 1) * cell, cell, cell};
                         int bottom = height - frame.y - frame.h;
                         if (uploaded_ui) {
                             if (frame.w > 128 || frame.h > 128) continue;
@@ -95,9 +99,9 @@ static void apply_complaint_icons(Bitmap *atlas, Image *uploaded_ui, bool ui) {
                             unsigned tile = height;
                             for (unsigned y = 0; y < tile; ++y) {
                                 uint16_t *dest = atlas->packed + y * width + frame.x;
-                                const uint32_t *row = png.rows[y * png.height / tile] + crop.x;
+                                const uint32_t *row = png.rows[crop.y + y * cell / tile] + crop.x;
                                 for (unsigned x = 0; x < tile; ++x) {
-                                    dest[x] = rgba4444(row[x * png.height / tile], x, tile - 1 - y);
+                                    dest[x] = rgba4444(row[x * cell / tile], x, tile - 1 - y);
                                 }
                             }
                         }

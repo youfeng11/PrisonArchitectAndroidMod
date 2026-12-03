@@ -2,7 +2,7 @@
 
 from argparse import ArgumentParser
 from io import BytesIO
-from math import isclose
+from math import acos, fmod, isclose
 import re
 import shlex
 from struct import pack, unpack, unpack_from
@@ -247,6 +247,19 @@ def verify(apk, obb, mods):
         arm.reg_write(register, value)
     execute(0x8D3900, 0x8D3904, count=100000)
     arm.hook_del(stock_hook)
+    # RotateType 6 uses Android libm through the ARM soft-float ABI.
+    def frame_math(uc, address, _size, _data):
+        symbol = plt_symbols[address - BASE].name
+        def argument(register):
+            return unpack("<f", pack("<I", uc.reg_read(register)))[0]
+        value = argument(UC_ARM_REG_R0)
+        result = acos(value) if symbol == "acosf" else fmod(value, argument(UC_ARM_REG_R1))
+        uc.reg_write(UC_ARM_REG_R0, unpack("<I", pack("<f", result))[0])
+        uc.reg_write(UC_ARM_REG_PC, uc.reg_read(UC_ARM_REG_LR))
+
+    for address, symbol in plt_symbols.items():
+        if symbol.name in ("acosf", "fmodf"):
+            arm.hook_add(UC_HOOK_CODE, frame_math, begin=BASE + address, end=BASE + address)
     in_stock_packer = False
     assert arm.reg_read(UC_ARM_REG_R0) == 1
     packed_data, _, count = words(packed_list, 3)
@@ -414,7 +427,9 @@ def verify_full_sheets(apk, obb, mod, complaints=None):
             with ZipFile(complaints) as fixture_icons:
                 icon_png = fixture_icons.read("data/complaints.png")
                 images[complaint_png] = Image.open(BytesIO(icon_png)).convert("RGBA")
-                mod_icons = dict((name, int(x)) for name, x in re.findall(pattern, fixture_icons.read(complaint_bank)))
+                has_bank = complaint_bank in fixture_icons.namelist()
+                mod_icons = (dict((name, int(x)) for name, x in re.findall(pattern, fixture_icons.read(complaint_bank)))
+                             if has_bank else dict(stock_icons))
             ui_bank = title_atlas.replace(".csimage", ".spritebank")
             ui_icons = [(name, int(x), int(y), int(w), int(h)) for name, x, y, w, h in re.findall(
                 rb"Name\s+(IconNeeds\w+)\s+x\s+(\d+)\s+y\s+(\d+)\s+w\s+(\d+)\s+h\s+(\d+)", title_bank
@@ -496,7 +511,7 @@ def verify_full_sheets(apk, obb, mod, complaints=None):
                 assert unpack("<3I", uc.mem_read(a, 12)) == (0, 1, 1)
                 if path.endswith(".spritebank"):
                     storage = files + 0x80
-                    if not with_complaints:
+                    if not with_complaints or not has_bank:
                         put(c, 0, 0, 0)
                         uc.reg_write(UC_ARM_REG_PC, uc.reg_read(UC_ARM_REG_LR))
                         return
@@ -709,18 +724,20 @@ def verify_full_sheets(apk, obb, mod, complaints=None):
             arm.reg_write(reg, value)
         arm.emu_start(BASE + MENU_ATLAS_HOOK, BASE + MENU_ATLAS_HOOK + 4, count=100_000_000)
         assert arm.reg_read(UC_ARM_REG_PC) == BASE + MENU_ATLAS_HOOK + 4
-        assert not banks and applied[-2:] == [complaint_png, "/mod/" + complaint_bank]
+        assert not banks and applied[-2:] == [complaint_png, "/mod/" + complaint_bank if has_bank else "data/complaints.png"]
         w, tile, pixels = complaint_bitmap
         expected = bytearray(pixels)
         source = images[complaint_png].transpose(Image.Transpose.FLIP_TOP_BOTTOM)
         for label, dest in stock_icons:
             x = mod_icons[label] * tile
-            icon = rgba4444(source.crop((x, 0, x + tile, tile)).tobytes(), tile)
+            icon = rgba4444(source.crop((x, source.height - tile, x + tile, source.height)).tobytes(), tile)
             for y in range(tile):
                 start = (y * w + dest * tile) * 2
                 expected[start:start + tile * 2] = icon[y * tile * 2:(y + 1) * tile * 2]
         assert expected != pixels and arm.mem_read(packed_pixels, len(expected)) == expected
-        print(f"Clearer Needs Icons: {len(stock_icons)} matching icons replaced with stock IDs and unrelated pixels preserved.")
+        print(f"{complaints}: {len(stock_icons)} matching world icons replaced with stock IDs and unrelated pixels preserved.")
+        if not has_bank:
+            return
         csimage = (title_width, title_height, title_pixels)
         put(path, 97, len(title_atlas), path + 12)
         arm.mem_write(path + 12, title_atlas.encode() + b"\0")
