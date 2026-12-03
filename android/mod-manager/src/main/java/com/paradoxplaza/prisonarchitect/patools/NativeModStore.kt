@@ -386,10 +386,17 @@ internal class NativeModStore @JvmOverloads constructor(
         private fun repairModMaterialsIfPossible(mod: Path) {
             try {
                 val data = child(mod, "data") ?: return
-                val materials = child(data, "materials.txt") ?: return
-                if (!Files.isRegularFile(materials, NOFOLLOW_LINKS) || Files.size(materials) !in 1..MAX_MATERIALS) return
-                val repaired = MaterialDefinitionRepair.repairNestedSprites(Files.readAllBytes(materials)) ?: return
-                writeAtomically(materials, repaired)
+                val materials = child(data, "materials.txt") ?: data.resolve("materials.txt")
+                val source = if (Files.notExists(materials, NOFOLLOW_LINKS)) byteArrayOf() else {
+                    if (!Files.isRegularFile(materials, NOFOLLOW_LINKS) || Files.size(materials) > MAX_MATERIALS) return
+                    Files.readAllBytes(materials)
+                }
+                val repaired = MaterialDefinitionRepair.repairNestedSprites(source)
+                if (repaired != null) writeAtomically(materials, repaired)
+                val overlay = child(data, "materials_dlc.txt") ?: return
+                if (!Files.isRegularFile(overlay, NOFOLLOW_LINKS) || Files.size(overlay) !in 1..MAX_MATERIALS) return
+                val merged = MobileCallouts.merge(repaired ?: source, Files.readAllBytes(overlay))
+                if (merged != null && merged.size <= MAX_MATERIALS) writeAtomically(materials, merged)
             } catch (_: IOException) {
                 // The original material file stays in place on a failed read or write.
             } catch (_: RuntimeException) {

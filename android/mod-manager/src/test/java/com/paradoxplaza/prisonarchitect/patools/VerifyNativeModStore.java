@@ -264,6 +264,17 @@ final class VerifyNativeModStore {
                 NativeModStore.InstalledMod installed = store.list().stream()
                         .filter(mod -> mod.name.equals(installedName)).findFirst().get();
                 verifyOriginalScripts(Paths.get(archive), installed.directory);
+                if (read(installed.directory.resolve("manifest.txt")).contains("F3779067838")
+                        && Files.isRegularFile(installed.directory.resolve("data/scripts/EMRguard.lua"))) {
+                    String materials = read(installed.directory.resolve("data/materials.txt"));
+                    require(count(materials, "Name EliteOps3\n") == 1 && materials.contains("Entity ArmedGuard\n"));
+                    require(count(materials, "Name EliteOps4\n") == 1 && materials.contains("Entity DogHandler\n"));
+                    require(count(materials, "NumEntities 5\n") == 2 && count(materials, "Vehicle RiotVan\n") == 2);
+                    require(!materials.contains("EliteOps2") && !materials.contains("Slogan_I"));
+                    store.list();
+                    require(materials.equals(read(installed.directory.resolve("data/materials.txt"))));
+                    System.out.println("Two mobile reinforcement crews imported once; desktop-only entries skipped.");
+                }
                 System.out.println("Installed " + installedName + "; original Lua scripts preserved");
             }
         }

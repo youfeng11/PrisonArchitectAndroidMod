@@ -144,7 +144,9 @@ python game/tools/build_manufactury_update.py fixtures/mods/mods_Manufactury_4_0
 
 引擎按 `BEGIN`/`END` 嵌套解析 `data/materials.txt`。桌面版模组常在同一个 Sprite 里重复写 `BEGIN Sprite` 而不先闭合，导致其后的对象定义全部变成该 Sprite 的子项而被丢弃——2010s 中国风监狱模组就是这样。导入时会把重复声明合并成单个 Sprite 块并补上 `END`；已经装好的模组在下次打开模组页时也会被整理。只合并字段完全一致的重复声明，字段冲突时保持文件原样。修复结果先写入同目录临时文件，再原子替换材料文件。
 
-模组可使用本文列出的资源入口。`data/materials_dlc.txt`、`data/objects_d11_2.png`、`data/staffnames.txt` 和 `D11Logo.png`/`PDXLogo.png` 属于尚未接入的桌面版或 DLC 内容。`data/materials.txt`、`data/objects.png`、`data/people.png`、`data/special-entities.png`、`data/sprites.png`、`data/PAlogo.png`、`data/effects.bmp`、`data/sounds.txt` 和语言目录会按前面各节的方式应用。
+导入模组或打开模组管理页时，管理器会从 `data/materials_dlc.txt` 读取使用移动版原有车辆、人员和调遣参数的简单 `Callout`，补入该模组安装目录的 `data/materials.txt`。基础文件已有的同名增援优先。桌面 `SpriteBank` 图标由移动版已有的单位预览代替。其他 DLC 定义仍保留在原文件中。例如，中国风监狱模组的武装警卫和训犬员增援符合这些条件，依赖 `EliteOps` 的增援则跳过。
+
+`data/objects_d11_2.png`、`data/staffnames.txt` 和 `D11Logo.png`/`PDXLogo.png` 属于尚未接入的桌面版或 DLC 内容。`data/materials.txt`、`data/objects.png`、`data/people.png`、`data/special-entities.png`、`data/sprites.png`、`data/PAlogo.png`、`data/effects.bmp`、`data/sounds.txt` 和语言目录会按前面各节的方式应用。
 
 位图字体按模组优先级查找。同一模组提供同名字体的 FNT 和 BMP 时，先尝试 FNT。FNT 引用的字形图片应与字体文件一同放入模组。没有可用的模组字体时，读取游戏自带的字体。
 
