@@ -148,6 +148,7 @@ internal class ManifestPatcher(bytes: ByteArray) {
                 result.write(element("activity", listOf(Attribute("theme", 0x01010000, 1, resources.theme),
                     Attribute("label", 0x01010001, 1, resources.label), Attribute("icon", 0x01010002, 1, resources.icon),
                     text("name", 0x01010003, "$ORIGINAL_GAME_PACKAGE.patools.NativeModsActivity"),
+                    Attribute("enableOnBackInvokedCallback", 0x0101066c, 0x12, -1),
                     Attribute("exported", 0x01010010, 0x12, -1), text("process", 0x01010011, ":patools_mods"),
                     text("taskAffinity", 0x01010012, "$GAME_PACKAGE.patools.mods"), Attribute("launchMode", 0x0101001d, 0x10, 2)),
                     concatenate(launcher, view)))
