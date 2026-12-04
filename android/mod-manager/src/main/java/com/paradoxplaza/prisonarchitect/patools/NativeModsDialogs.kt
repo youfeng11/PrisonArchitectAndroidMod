@@ -110,7 +110,7 @@ internal fun ModInstallDialog(
 }
 
 @Composable
-internal fun ModDetailsDialog(mod: NativeModStore.InstalledMod, onClose: () -> Unit) {
+internal fun ModDetailsDialog(mod: InstalledMod, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(mod.name) },

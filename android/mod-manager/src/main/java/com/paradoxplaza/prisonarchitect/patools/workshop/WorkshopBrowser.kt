@@ -27,7 +27,7 @@ internal fun WorkshopBrowser(
     showProgress: Boolean,
     active: Boolean,
     installed: Set<String>,
-    onSelect: (SteamWorkshop.Item) -> Unit,
+    onSelect: (WorkshopItem) -> Unit,
     onShow: (String) -> Unit,
     onSearch: (String) -> Unit,
     onSort: (String) -> Unit,
@@ -134,7 +134,7 @@ internal fun WorkshopBrowser(
 
 
 @Composable
-private fun WorkshopCover(item: SteamWorkshop.Item, modifier: Modifier) {
+private fun WorkshopCover(item: WorkshopItem, modifier: Modifier) {
     Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
         Icon(painterResource(R.drawable.ms_extension_24), null, tint = MaterialTheme.colorScheme.outline)
         AsyncImage(model = item.cover, contentDescription = null, modifier = Modifier.fillMaxSize(),

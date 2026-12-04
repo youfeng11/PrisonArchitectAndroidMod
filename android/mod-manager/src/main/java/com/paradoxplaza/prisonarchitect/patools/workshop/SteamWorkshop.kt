@@ -27,14 +27,6 @@ internal object SteamWorkshop {
     enum class Stage { DETAILS, FILE }
     class ConnectionFailure(val stage: Stage, cause: IOException) : IOException("Steam ${stage.name}: ${cause.message}", cause)
 
-    @kotlinx.serialization.Serializable
-    @kotlinx.serialization.SerialName("com.paradoxplaza.prisonarchitect.patools.SteamWorkshop.Item")
-    data class Item(val id: String, val title: String, val description: String, val cover: String?, val subscriptions: Long)
-    data class Page(val items: List<Item>, val lastPage: Int)
-    data class Details(val title: String, val description: String, val creator: String,
-                       val size: Long, val created: Long, val updated: Long, val tags: List<String>,
-                       val cover: String?, val subscriptions: Long)
-
     fun page(id: String): WorkshopPage {
         require(itemId(id) == id)
         return connectWithRetry(Stage.DETAILS) { client ->
@@ -46,22 +38,22 @@ internal object SteamWorkshop {
         }
     }
 
-    fun details(id: String): Details {
+    fun details(id: String): WorkshopItemDetails {
         val item = connectWithRetry(Stage.DETAILS) { fetchDetails(id, it) }
         if (item == null || item.optInt("result") != 1 || item.optInt("consumer_app_id") != 233450 ||
             item.optString("publishedfileid") != id) throw Unavailable()
         val tags = item.optJSONArray("tags")
-        return Details(item.optString("title"), item.optString("description"), item.optString("creator"),
+        return WorkshopItemDetails(item.optString("title"), item.optString("description"), item.optString("creator"),
             item.optLong("file_size"), item.optLong("time_created"), item.optLong("time_updated"),
             buildList { if (tags != null) for (i in 0 until tags.length()) add(tags.getJSONObject(i).getString("tag")) },
             steamFileUrl(item.optString("preview_url"))?.toString(), item.optLong("subscriptions"))
     }
 
-    fun browse(search: String, page: Int, language: String, sort: String = "trend"): Page {
+    fun browse(search: String, page: Int, language: String, sort: String = "trend"): WorkshopListing {
         val id = itemId(search)
         if (id != null) {
             val details = details(id)
-            return Page(listOf(Item(id, details.title, details.description.take(320), details.cover, details.subscriptions)), 1)
+            return WorkshopListing(listOf(WorkshopItem(id, details.title, details.description.take(320), details.cover, details.subscriptions)), 1)
         }
         val url = "https://steamcommunity.com/workshop/browse/".toHttpUrl().newBuilder()
             .addQueryParameter("appid", "233450").addQueryParameter("requiredtags[]", "mod")
@@ -78,7 +70,7 @@ internal object SteamWorkshop {
 
     private val browseData = Regex("""<script\b[^>]*\bid="valve-ssr-data"[^>]*>(.*?)</script>""", RegexOption.DOT_MATCHES_ALL)
 
-    private fun parseBrowsePage(html: String): Page {
+    private fun parseBrowsePage(html: String): WorkshopListing {
         val payload = browseData.find(html)?.groupValues?.get(1) ?: throw IOException("Missing Workshop page data")
         val data = JSONObject(payload).getJSONObject("renderContext").getString("queryData")
         val queries = JSONObject(data).getJSONArray("queries")
@@ -90,12 +82,12 @@ internal object SteamWorkshop {
                 for (j in 0 until rows.length()) {
                     val row = rows.getJSONObject(j)
                     val id = itemId(row.optString("publishedfileid")) ?: continue
-                    if (row.optInt("consumer_appid") == 233450) add(Item(id, row.getString("title"),
+                    if (row.optInt("consumer_appid") == 233450) add(WorkshopItem(id, row.getString("title"),
                         row.optString("short_description"), steamFileUrl(row.optString("preview_url"))?.toString(),
                         row.optLong("subscriptions")))
                 }
             }
-            return Page(items, result.getInt("total_pages"))
+            return WorkshopListing(items, result.getInt("total_pages"))
         }
         throw IOException("Missing Workshop results")
     }

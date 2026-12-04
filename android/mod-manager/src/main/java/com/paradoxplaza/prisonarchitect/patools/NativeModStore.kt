@@ -23,22 +23,6 @@ internal class NativeModStore @JvmOverloads constructor(
     private val selection = files.resolve("patools-active-mods.txt")
     private val backups = files.resolve("patools-mod-backups")
 
-    class InstalledMod @JvmOverloads constructor(
-        @JvmField val directory: Path,
-        manifest: Map<String, String>,
-        @JvmField val loadPosition: Int,
-        @JvmField val dlcWarning: ModDlcWarning? = null,
-    ) {
-        val requirements = WorkshopRequirements.read(directory, manifest["FileID"].orEmpty())
-        @JvmField val name = manifest.getValue("Name")
-        @JvmField val enabled = loadPosition >= 0
-        @JvmField val author = manifest["Author"].orEmpty()
-        @JvmField val version = manifest["Version"].orEmpty()
-        @JvmField val date = manifest["Date"].orEmpty()
-        @JvmField val description = manifest["Description"].orEmpty()
-        val workshopId = requirements?.itemId ?: manifest["FileID"].orEmpty().removePrefix("F").takeIf { it.matches(Regex("[1-9][0-9]{0,19}")) }
-    }
-
     @Throws(IOException::class)
     fun list(): List<InstalledMod> {
         cleanAbandonedImportsOnFirstUse()
@@ -49,7 +33,8 @@ internal class NativeModStore @JvmOverloads constructor(
         val result = mutableListOf<InstalledMod>()
         forEachInstalledManifest { directory, metadata ->
             result += InstalledMod(directory, metadata, enabled.indexOf(metadata.getValue("Name")),
-                ModDlcWarning.detect(directory, metadata))
+                ModDlcWarning.detect(directory, metadata),
+                WorkshopRequirements.read(directory, metadata["FileID"].orEmpty()))
         }
         result.sortWith(compareBy<InstalledMod> { if (it.enabled) it.loadPosition else Int.MAX_VALUE }
             .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })

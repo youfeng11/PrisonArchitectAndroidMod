@@ -70,7 +70,7 @@ final class VerifyNativeModStore {
                 "REPAIR_MATERIALS", "READ_MANIFEST", "CHECK_INSTALLED", "COMMIT_MOD")));
         stages.clear();
         require(read(files.resolve("patools-active-mods.txt")).equals("Legacy Mod,Test Mod"));
-        NativeModStore.InstalledMod test = store.list().get(1);
+        InstalledMod test = store.list().get(1);
         require(test.enabled && read(test.directory.resolve("data/scripts/Test.lua")).equals("data"));
         require(read(test.directory.resolve("manifest.txt")).equals("Name \"Test Mod\"\n"));
         require(Files.isRegularFile(test.directory.resolve("data/language/de/manifest.txt")));
@@ -130,7 +130,7 @@ final class VerifyNativeModStore {
         String translation = store.install(zip("outer/Data/Language/Manifest.txt",
                 "outer/Data/Language/base-language.txt", "outer/data/language/german/base-language.txt"));
         require(translation.equals("Test Translation"));
-        NativeModStore.InstalledMod language = store.list().get(1);
+        InstalledMod language = store.list().get(1);
         require(language.enabled && read(language.directory.resolve("manifest.txt")).startsWith("Name \"Test Translation\""));
         require(read(language.directory.resolve("data/language/manifest.txt")).contains("ThumbnailSprite"));
         require(read(language.directory.resolve("data/language/base-language.txt")).equals("data"));
@@ -148,7 +148,7 @@ final class VerifyNativeModStore {
         String nestedName = store.install(archive(new String[] {"nested/manifest.txt", "nested/data/materials.txt"},
                 new String[] {"Name \"Nested Sprites\"\n", nested}));
         require(nestedName.equals("Nested Sprites"));
-        NativeModStore.InstalledMod nestedMod = store.list().get(1);
+        InstalledMod nestedMod = store.list().get(1);
         String nestedMaterials = read(nestedMod.directory.resolve("data/materials.txt"));
         require(count(nestedMaterials, "BEGIN Sprite") == 1);
         require(count(nestedMaterials, "BEGIN Object") == 2);
@@ -170,8 +170,8 @@ final class VerifyNativeModStore {
         Files.write(installedByHand.resolve("manifest.txt"), "Name \"Legacy Nested\"\n".getBytes(StandardCharsets.UTF_8));
         Files.createDirectories(installedByHand.resolve("data"));
         Files.write(installedByHand.resolve("data/materials.txt"), nested.getBytes(StandardCharsets.UTF_8));
-        NativeModStore.InstalledMod migrated = null;
-        for (NativeModStore.InstalledMod mod : new NativeModStore(files).list()) {
+        InstalledMod migrated = null;
+        for (InstalledMod mod : new NativeModStore(files).list()) {
             if (mod.name.equals("Legacy Nested")) migrated = mod;
         }
         require(migrated != null);
@@ -187,7 +187,7 @@ final class VerifyNativeModStore {
         require(namedWithComma.equals("警卫, 经典版"));
         require(read(selection).equals("\nLegacy Mod\nAbsent Mod\n警卫, 经典版"));
         NativeModStore reopened = new NativeModStore(files);
-        NativeModStore.InstalledMod commaMod = reopened.list().get(1);
+        InstalledMod commaMod = reopened.list().get(1);
         require(commaMod.enabled && commaMod.name.equals(namedWithComma));
         reopened.moveToPriority(commaMod.name, 1);
         require(read(selection).equals("\n警卫, 经典版\nAbsent Mod\nLegacy Mod"));
@@ -214,7 +214,7 @@ final class VerifyNativeModStore {
         for (Charset charset : Arrays.asList(Charset.forName("GBK"), StandardCharsets.UTF_8)) {
             String legacyZip = store.install(archive(legacyPaths, legacyContents, charset));
             require(legacyZip.equals("Legacy ZIP"));
-            NativeModStore.InstalledMod legacyInstalled = store.list().stream()
+            InstalledMod legacyInstalled = store.list().stream()
                     .filter(mod -> mod.name.equals(legacyZip)).findFirst().get();
             require(read(legacyInstalled.directory.resolve("data/scripts/警卫.lua")).equals("-- test"));
             store.remove(legacyInstalled);
@@ -262,7 +262,7 @@ final class VerifyNativeModStore {
         for (String archive : Arrays.copyOfRange(arguments, 1, arguments.length)) {
             try (InputStream file = Files.newInputStream(Paths.get(archive))) {
                 String installedName = store.install(file);
-                NativeModStore.InstalledMod installed = store.list().stream()
+                InstalledMod installed = store.list().stream()
                         .filter(mod -> mod.name.equals(installedName)).findFirst().get();
                 verifyOriginalScripts(Paths.get(archive), installed.directory);
                 if (read(installed.directory.resolve("manifest.txt")).contains("F3779067838")
@@ -280,7 +280,7 @@ final class VerifyNativeModStore {
             }
         }
         require(store.list().size() == arguments.length);
-        for (NativeModStore.InstalledMod mod : store.list()) {
+        for (InstalledMod mod : store.list()) {
             Path materials = mod.directory.resolve("data/materials.txt");
             if (!Files.isRegularFile(materials)) continue;
             String text = read(materials);
@@ -312,7 +312,7 @@ final class VerifyNativeModStore {
         require(countStagedImports(files) == 0);
         NativeModStore.PreparedImport approved = store.prepare(archive(paths, contents), null, evidence);
         store.commit(approved, false);
-        NativeModStore.InstalledMod installed = new NativeModStore(files).list().get(0);
+        InstalledMod installed = new NativeModStore(files).list().get(0);
         require(installed.getRequirements().equals(evidence));
         require(installed.dlcWarning.getWorkshop().equals(evidence.getDlc()));
         store.setEnabled(installed, false);
@@ -345,7 +345,7 @@ final class VerifyNativeModStore {
         // A DLC warning survives a cold list and remains visible for disabled mods.
         NativeModStore.PreparedImport first = store.prepare(archive(paths, new String[]{declared, ""}));
         require(store.commit(first, false).equals(first.getName()));
-        NativeModStore.InstalledMod installed = new NativeModStore(files).list().get(0);
+        InstalledMod installed = new NativeModStore(files).list().get(0);
         require(first.getDlcWarning().equals(installed.dlcWarning));
         store.setEnabled(installed, false);
         require(store.list().get(0).dlcWarning.equals(installed.dlcWarning));

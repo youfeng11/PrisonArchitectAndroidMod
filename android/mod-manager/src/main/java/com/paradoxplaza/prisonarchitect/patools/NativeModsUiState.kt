@@ -9,7 +9,7 @@ internal class ModOperationError(val notice: ModNotice, val details: String, val
 internal data class InstallReview(val name: String, val dlcWarning: ModDlcWarning?, val replacesExisting: Boolean, val requirements: WorkshopRequirements? = null)
 
 internal data class NativeModsUiState(
-    val mods: List<NativeModStore.InstalledMod> = emptyList(),
+    val mods: List<InstalledMod> = emptyList(),
     val loaded: Boolean = false,
     val busy: Boolean = false,
     val refreshing: Boolean = false,
@@ -30,20 +30,3 @@ internal data class NativeModsUiState(
     val canPlay get() = canRefresh
     val showProgress get() = busy && !refreshing
 }
-
-internal class NativeModsActions(
-    val pickMod: () -> Unit,
-    val refresh: () -> Unit,
-    val enable: (NativeModStore.InstalledMod, Boolean) -> Unit,
-    val move: (NativeModStore.InstalledMod, Int) -> Unit,
-    val remove: (NativeModStore.InstalledMod) -> Unit,
-    val play: () -> Unit,
-    val openRepository: () -> Unit,
-    val downloadWorkshop: (String) -> Unit,
-    val showWorkshop: (String) -> Unit,
-    val searchWorkshop: (String) -> Unit,
-    val sortWorkshop: (String) -> Unit,
-    val pageWorkshop: (Int) -> Unit,
-    val retryListing: () -> Unit,
-    val showWorkshopDetails: (String, Boolean) -> Unit,
-)

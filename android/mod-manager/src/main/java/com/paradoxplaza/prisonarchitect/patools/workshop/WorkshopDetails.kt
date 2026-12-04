@@ -23,7 +23,7 @@ import java.util.Date
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun WorkshopDetails(item: SteamWorkshop.Item, canEdit: Boolean, showProgress: Boolean,
+internal fun WorkshopDetails(item: WorkshopItem, canEdit: Boolean, showProgress: Boolean,
                              onBack: () -> Unit, download: (String) -> Unit, state: WorkshopDetailsUiState,
                              load: (String, Boolean) -> Unit, installed: Boolean, downloading: Boolean) {
     LaunchedEffect(item.id) { load(item.id, false) }

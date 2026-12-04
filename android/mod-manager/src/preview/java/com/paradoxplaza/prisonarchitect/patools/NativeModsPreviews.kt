@@ -58,8 +58,8 @@ private fun NativeModsPreview(state: NativeModsUiState, dialog: @Composable () -
     }
 }
 
-private fun sampleMod(name: String, loadPosition: Int, warning: ModDlcWarning? = null): NativeModStore.InstalledMod {
-    return NativeModStore.InstalledMod(
+private fun sampleMod(name: String, loadPosition: Int, warning: ModDlcWarning? = null): InstalledMod {
+    return InstalledMod(
         Paths.get("preview", name),
         mapOf("Name" to name, "Author" to "Example author", "Version" to "1.0"),
         loadPosition,

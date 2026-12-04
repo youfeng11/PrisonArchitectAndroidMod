@@ -28,10 +28,14 @@
 
 - `GameApplication` 是 Hilt 入口。管理器模块清单和最终游戏的 `ManifestPatcher` 都声明该类。各进程独立创建依赖图，模组管理进程按需创建 `ModImportDiagnostics` 和 `ModStorageModule` 提供的 `NativeModStore`。
 - `NativeModsActivity` 通过 `viewModels()` 取得 Hilt 注入的两个 ViewModel，处理文件选择、外部打开和游戏启动。
-- `NativeModsUiState.kt` 定义管理器的界面状态、提示和操作回调。`NativeModsViewModel` 发布只读状态，协调安装确认、优先级、错误与重启提示。所有安装和存储操作经 `ModRepository` 执行，仓库负责线程切换、提取结果取消时的清理、确认后的提交和暂存释放。`ModImports` 将本地文件与工坊流交给 `NativeModStore`，`GameSessions` 负责游戏进程和重启状态。
-- `WorkshopViewModel` 通过 `WorkshopRepository` 加载列表，通过 `SavedStateHandle` 保存查询条件、排序和页码。主页面的两个标签由 `HorizontalPager` 切换，工坊数据和各标签滚动位置在切换和详情返回时保留。
+- `NativeModsUiState.kt` 定义管理器的界面状态与提示，`NativeModsActions.kt` 定义 View 向上传递的操作。`NativeModsViewModel` 发布只读状态，协调安装确认、优先级与重启提示；它依赖 `ModRepository` 接口，不持有存储实现或暂存目录。错误翻译、日志与退出诊断由 `ModOperationErrors` 统一处理。
+- `ModModels.kt` 提供已安装模组快照及不暴露文件操作的导入句柄。模型构造不读磁盘；依赖记录由存储层读取后传入。`FileModRepository` 实现安装、覆盖、取消清理和暂存资源释放，`ModImports` 将本地文件与工坊流交给 `NativeModStore`，`GameSessions` 负责游戏进程和重启状态。
+- `WorkshopModels.kt` 定义工坊条目、详情、列表与查询模型。`WorkshopViewModel` 依赖 `WorkshopRepository` 接口，通过 `SavedStateHandle` 保存查询条件、排序和页码；`SteamWorkshopRepository` 在 IO 调度器调用网络客户端。主页面的两个标签由 `HorizontalPager` 切换，工坊数据和各标签滚动位置在切换和详情返回时保留。
+- `ModStorageModule` 使用 Hilt 绑定两个仓库实现，`AppCoroutines` 提供可替换的 IO 调度器和进程级清理作用域。页面销毁后的暂存清理继续运行，不再为每个清理任务创建独立协程作用域。
 - `NativeModsRoute` 按生命周期收集只读 `StateFlow`，并在界面处于 STARTED 时消费启动游戏事件。`NativeModsScreen` 协调 Navigation 3 返回栈和弹窗，`NativeModsHome` 组织共享顶部栏、Pager 和启动栏。`WorkshopUiState.kt` 定义工坊列表与详情状态，`WorkshopViewModel` 分别通过 `uiState` 和 `detailsState` 发布，列表请求与详情请求各自管理取消和错误。Compose 页面处理输入、滚动和拖动。
 - `NativeModCard`、`NativeModsDialogs`、`ModThumbnail` 绘制卡片、弹窗和缩略图。
+
+依赖方向为 View → ViewModel → Repository 接口 → 文件／网络实现，UI 模型独立于具体客户端。新增页面数据应先定义模型和仓库操作，再由 ViewModel 转换为只读 UI 状态；Compose 内仅保留输入、导航、动画和滚动状态。运行 `./gradlew.bat :mod-manager:testDebugUnitTest` 可验证搜索取消、详情局部失败、缓存保留与失败重试；存储事务继续使用 `verifyModStore`。
 
 原生补丁位于 `game/native/`。新增功能时，将 C 文件直接放在该目录，构建器按文件名排序编译，并将生成的对象一起链接。共享头文件也参与 Gradle 增量检查。需要接入新的引擎调用点时，在 `profiles/v49.json` 登记原指令和目标符号；需要转交寄存器参数时，在 `native/hooks.S` 加入对应入口。
 

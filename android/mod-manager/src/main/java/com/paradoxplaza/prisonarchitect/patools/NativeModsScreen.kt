@@ -22,7 +22,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
-import com.paradoxplaza.prisonarchitect.patools.workshop.SteamWorkshop
+import com.paradoxplaza.prisonarchitect.patools.workshop.WorkshopItem
 import com.paradoxplaza.prisonarchitect.patools.workshop.WorkshopDetails
 import com.paradoxplaza.prisonarchitect.patools.workshop.WorkshopDetailsUiState
 import com.paradoxplaza.prisonarchitect.patools.workshop.WorkshopUiState
@@ -30,7 +30,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable private data object Manager : NavKey
 @Serializable private data object Workshop : NavKey
-@Serializable private data class WorkshopDetail(val item: SteamWorkshop.Item) : NavKey
+@Serializable private data class WorkshopDetail(val item: WorkshopItem) : NavKey
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

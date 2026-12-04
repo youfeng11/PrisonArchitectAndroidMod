@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun NativeModCard(
-    mod: NativeModStore.InstalledMod,
+    mod: InstalledMod,
     controlsEnabled: Boolean,
     showDragHandle: Boolean,
     canMoveToTop: Boolean,

@@ -52,8 +52,8 @@ internal fun NativeModsList(
     state: NativeModsUiState,
     actions: NativeModsActions,
     reorder: ModReorderState,
-    showDetails: (NativeModStore.InstalledMod) -> Unit,
-    requestRemoval: (NativeModStore.InstalledMod) -> Unit,
+    showDetails: (InstalledMod) -> Unit,
+    requestRemoval: (InstalledMod) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val installed = state.mods
@@ -222,7 +222,7 @@ internal class ModReorderState {
         val remaining = Animatable(1f)
     }
 
-    var dragging by mutableStateOf<NativeModStore.InstalledMod?>(null)
+    var dragging by mutableStateOf<InstalledMod?>(null)
         private set
     var from by mutableIntStateOf(0)
         private set
@@ -234,7 +234,7 @@ internal class ModReorderState {
     private var grabY by mutableFloatStateOf(0f)
     val cardTop: Float get() = fingerY - grabY
 
-    fun displayOrder(installed: List<NativeModStore.InstalledMod>): List<NativeModStore.InstalledMod> {
+    fun displayOrder(installed: List<InstalledMod>): List<InstalledMod> {
         if (dragging == null) return installed
         return installed.toMutableList().apply { add(to, removeAt(from)) }
     }
@@ -242,7 +242,7 @@ internal class ModReorderState {
     fun start(
         pointerY: Float,
         layout: LazyListLayoutInfo,
-        installed: List<NativeModStore.InstalledMod>,
+        installed: List<InstalledMod>,
         enabledCount: Int,
     ) {
         val y = pointerY + layout.viewportStartOffset
@@ -261,7 +261,7 @@ internal class ModReorderState {
         fingerY += deltaY
     }
 
-    fun finish(move: ((NativeModStore.InstalledMod, Int) -> Unit)? = null) {
+    fun finish(move: ((InstalledMod, Int) -> Unit)? = null) {
         val mod = dragging ?: return
         drop = Drop(mod.directory.toString(), cardTop)
         if (from != to) move?.invoke(mod, to)
@@ -283,7 +283,7 @@ internal class ModReorderState {
 
     fun updateDropTarget(
         layout: LazyListLayoutInfo,
-        order: List<NativeModStore.InstalledMod>,
+        order: List<InstalledMod>,
         enabledCount: Int,
     ) {
         val draggedKey = dragging?.directory?.toString()

@@ -55,4 +55,6 @@ dependencies {
     add("previewImplementation", libs.androidx.compose.ui.tooling)
     implementation(libs.libarchive)
     implementation(libs.okhttp.dnsoverhttps)
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
