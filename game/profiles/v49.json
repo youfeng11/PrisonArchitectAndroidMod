@@ -503,6 +503,7 @@
     "lookup_zone_id": "0x9cd8a8",
     "entity_ctor": "0x3d9538",
     "worker_ctor": "0x3d91c0",
+    "staff_preview_direction_continue": "0x9330b4",
     "gets_tired": "0x3d33e8",
     "default_staff_state": "0xf7a718",
     "lua_tointeger": "0x3ca118",
@@ -1113,6 +1114,13 @@
       "expected": "0xebe1c526",
       "target": "compare_sound_file_type",
       "link": true,
+      "condition": 14
+    },
+    {
+      "address": "0x9330b0",
+      "expected": "0xe3a00008",
+      "target": "initialise_staff_preview_direction",
+      "link": false,
       "condition": 14
     },
     {

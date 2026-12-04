@@ -225,6 +225,15 @@ construct_default_staff_hook:
     mov r0, r4
     b construct_default_staff
 
+/* Propose_HireStaff leaves its temporary job's direction at (0, 0).
+ * RotateType 0 sprites normalize that vector and produce NaN vertices. */
+.global initialise_staff_preview_direction
+initialise_staff_preview_direction:
+    mov r0, #0x3f800000       @ direction.y = 1.0f; job starts at sp + 4
+    str r0, [sp, #0x20]
+    mov r0, #8               @ displaced HireStaff job type
+    b staff_preview_direction_continue
+
 .global set_default_staff_hangout_hook
 set_default_staff_hangout_hook:
     push {r0-r3, r12, lr}
