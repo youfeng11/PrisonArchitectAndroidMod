@@ -93,6 +93,7 @@ class GameBuildPlugin : Plugin<Project> {
             host.set(System.getProperty("os.name") + "/" + System.getProperty("java.version"))
             projectVersion.set(provider { project.version.toString() })
             patchSources.from(provider { NativeSources(root).inputs })
+            patchSources.from(fileTree("game/signature-guard") { include("**/*.c", "**/*.h") })
             patchSources.from(fileTree("game/obb-bridge") { include("*.java", "aidl/**/*.aidl") })
             obb.set(obbFile)
             val localSmali = providers.gradleProperty("game.smaliDir")

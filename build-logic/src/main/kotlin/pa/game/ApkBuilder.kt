@@ -57,17 +57,27 @@ internal class ApkBuilder(private val tools: Toolchain, private val profile: V49
         val unsigned = staging.resolve("unsigned.apk")
         ZipFile(source).use { stock ->
             ZipFile(compose).use { manager ->
+                val certificate = signing.certificate()
+                require(bytes(manager, "assets/trusted-release.der").contentEquals(certificate)) {
+                    "Pinned release certificate does not match the configured APK signing key. See game/README.md."
+                }
                 val additions = manager.entries().asSequence().filter { entry ->
                     entry.name == "resources.arsc" || entry.name.startsWith("res/") || entry.name.startsWith("assets/") ||
                     entry.name.startsWith("lib/") || Regex("classes[0-9]*\\.dex").matches(entry.name) ||
                     entry.name.startsWith("META-INF/services/") || entry.name.startsWith("kotlin/")
                 }.associateByTo(linkedMapOf()) { it.name }
-                val native = NativePatcher(tools, profile).build(bytes(stock, profile.text("LIBRARY")), staging)
+                val native = requireNativeGuard(NativePatcher(tools, profile).build(bytes(stock, profile.text("LIBRARY")), staging))
+                additions.remove("assets/trusted-release.der")
                 val stockNames = stock.entries().asSequence().map { it.name }.toSet()
                 var dexIndex = 2
                 while ("classes$dexIndex.dex" in stockNames) dexIndex++
                 val written = mutableSetOf<String>()
                 ZipOutputStream(unsigned.outputStream().buffered()).use { zip ->
+                    val protectedEntries = linkedMapOf<String, ByteArray>()
+                    fun emit(entry: ZipEntry, name: String, value: ByteArray) {
+                        if (NativeGuard.isProtected(name)) check(protectedEntries.put(name, value) == null)
+                        write(zip, entry, name, value)
+                    }
                     for (entry in stock.entries().asSequence()) {
                         val name = entry.name
                         if (name.startsWith("META-INF/", true) || name.startsWith("lib/") && !name.startsWith("lib/armeabi-v7a/")) continue
@@ -82,7 +92,7 @@ internal class ApkBuilder(private val tools: Toolchain, private val profile: V49
                             }
                         }
                         check(written.add(name)) { "Duplicate APK entry $name" }
-                        write(zip, entry, name, value)
+                        emit(entry, name, value)
                     }
                     check(written.add(OBB_ASSET))
                     val obbEntry = ZipEntry(OBB_ASSET)
@@ -98,7 +108,7 @@ internal class ApkBuilder(private val tools: Toolchain, private val profile: V49
                     zip.putNextEntry(obbEntry)
                     obb.inputStream().buffered().use { it.copyTo(zip) }
                     zip.closeEntry()
-                    write(zip, ZipEntry("bridge.dex").apply { method = ZipEntry.DEFLATED }, "classes${dexIndex++}.dex",
+                    emit(ZipEntry("bridge.dex").apply { method = ZipEntry.DEFLATED }, "classes${dexIndex++}.dex",
                         dex.resolve("classes.dex").readBytes())
                     for ((name, entry) in additions) {
                         if (name.startsWith("lib/") && !name.startsWith("lib/armeabi-v7a/")) continue
@@ -106,8 +116,12 @@ internal class ApkBuilder(private val tools: Toolchain, private val profile: V49
                         check(written.add(renamed)) { "APK entry collision $renamed" }
                         var value = bytes(manager, name)
                         if (name == "res/drawable/ic_mods_launcher.xml") value = ResourceTables.replaceXmlReference(value, 0x0106000d, stockIcon)
-                        write(zip, entry, renamed, value)
+                        emit(entry, renamed, value)
                     }
+                    val guardPath = "lib/armeabi-v7a/libpaguard.so"
+                    check(written.add(guardPath))
+                    write(zip, ZipEntry(guardPath).apply { method = ZipEntry.STORED }, guardPath,
+                        NativeGuard(tools).build(certificate, protectedEntries, staging))
                 }
             }
         }

@@ -104,6 +104,12 @@ keytool -genkeypair -keystore signing/prisonarchitect.p12 -storetype PKCS12 -ali
 
 ## 游戏内模组管理
 
+管理器和游戏的各进程启动时加载独立的 `libpaguard.so`。它从自身加载路径定位 APK，使用原生文件操作读取 APK v2/v3 签名块，核对签名证书的 SHA-256，并流式核对所有 DEX、清单与最终 `libmain.so` 的 SHA-256。新增 DEX、重复的受保护条目、缺失条目或校验失败都会直接结束进程，不显示原因。校验不依赖 PackageManager 返回的签名对象。
+
+构建器为 `libmain.so` 增加对校验库的 `DT_NEEDED` 依赖，保留原有代码、符号与重定位地址。删除 Java 加载调用后，引擎加载时仍会执行校验。证书摘要和受保护条目摘要在最终打包时编译进校验库。
+
+受信任公开证书保存在源码的 `android/mod-manager/src/main/assets/trusted-release.der`，构建器核对它与配置的签名密钥一致，最终游戏 APK 不保留该独立资产。私钥继续保存在本地 `signing/`。自行更换签名密钥时需要同时更新 DER 编码公开证书。Android 安装器负责验证 APK 签名的密码学有效性，校验库负责读取实际签名块中的证书及核对受保护内容，不另行实现 RSA/ECDSA 验签。本机制增加通用签名伪造和 DEX 注入的成本，仍可被针对性的原生代码修改绕过。
+
 游戏 APK 在启动器中的「PA 模组管理」入口使用 Jetpack Compose。可导入带 `manifest.txt` 的 ZIP、RAR（RAR4 或 RAR5）、7z、TAR、TAR.GZ、TAR.BZ2 和 TAR.XZ。导入按压缩包内容识别格式，这些压缩包也可以使用 `.mod` 后缀。请使用单卷、无密码的压缩包。模组可直接启停、调整顺序或删除。改动在下次启动游戏时生效。改动时的游戏界面仍在前台或后台时，模组页会在重启前提醒保存；游戏已经关闭或没有待应用的改动时，点「进入游戏」会直接打开或返回游戏。
 
 也可以在文件管理器选中压缩包，通过「打开方式」选择「PA 模组管理」，然后确认导入。

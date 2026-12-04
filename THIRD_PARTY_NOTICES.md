@@ -17,6 +17,8 @@
 
 ## 构建依赖
 
+原生签名校验库中的 `game/signature-guard/sha256/sha256.c` 和 `sha256.h` 来自 Brad Conte 的 [crypto-algorithms](https://github.com/B-Con/crypto-algorithms)。上游将代码声明为公有领域（public domain），源文件保留作者和免责声明；仅用于计算公开文件与证书的 SHA-256。
+
 工坊依赖区域通过 [jsoup](https://jsoup.org/) 解析，采用 MIT 许可证。
 
 工坊下载使用 [OkHttp 和 DNS over HTTPS 模块](https://github.com/square/okhttp)（Apache-2.0）。备用 DNS 服务地址参考 [Watt Toolkit 的解析器预设](https://github.com/BeyondDimension/SteamTools/blob/8a4a2b32831b8e16c0d6f4ca83fafb344d955669/src/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy/Services/Net/IDnsAnalysisService.Constants.cs)。
