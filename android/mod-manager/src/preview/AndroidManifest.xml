@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application android:name="android.app.Application" android:label="PA UI Preview"
+        tools:replace="android:name">
+        <activity android:name=".DesignPreviewActivity" android:exported="true"
+            android:theme="@style/Theme.PAToolsMods"
+            android:enableOnBackInvokedCallback="true"
+            android:windowSoftInputMode="adjustResize" />
+    </application>
+</manifest>

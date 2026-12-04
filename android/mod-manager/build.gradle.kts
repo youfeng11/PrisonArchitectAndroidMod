@@ -19,6 +19,7 @@ android {
         create("preview") {
             initWith(getByName("debug"))
             matchingFallbacks += "debug"
+            applicationIdSuffix = ".preview"
         }
     }
 
