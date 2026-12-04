@@ -4,7 +4,6 @@
     <string name="mods_dlc_workshop">Required DLC listed on Steam Workshop\n%1$s</string>
     <string name="ws_required_mods">Required mods on Steam Workshop</string>
     <string name="ws_requirements_unknown">Could not check the Workshop requirements. The mod may have additional dependencies.</string>
-    <string name="ws_requirements_none">The Workshop page lists no required DLC or mods.</string>
     <string name="mods_installed">Installed</string>
     <string name="ws_installed">Installed</string>
     <string name="ws_downloading">Downloading mod…</string>

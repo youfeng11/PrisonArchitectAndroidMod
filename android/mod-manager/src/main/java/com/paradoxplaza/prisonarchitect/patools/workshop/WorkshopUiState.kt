@@ -32,4 +32,8 @@ internal data class WorkshopDetailsUiState(
     val galleryLoading: Boolean = false,
     val galleryFailure: String? = null,
     val requirements: WorkshopRequirements? = null,
-)
+) {
+    val visibleRequirements get() = requirements?.takeIf {
+        !it.checked || it.dlc.isNotEmpty() || it.mods.isNotEmpty()
+    }
+}

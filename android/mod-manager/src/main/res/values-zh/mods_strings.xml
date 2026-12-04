@@ -4,7 +4,6 @@
     <string name="mods_dlc_workshop">Steam 创意工坊声明的所需 DLC\n%1$s</string>
     <string name="ws_required_mods">Steam 创意工坊声明的所需模组</string>
     <string name="ws_requirements_unknown">未能核对工坊依赖，该模组可能还有其他依赖。</string>
-    <string name="ws_requirements_none">工坊页面未列出所需 DLC 或模组。</string>
     <string name="mods_installed">已安装</string>
     <string name="ws_installed">已安装</string>
     <string name="ws_downloading">正在下载模组…</string>

@@ -67,7 +67,7 @@ internal fun WorkshopDetails(item: WorkshopItem, canEdit: Boolean, showProgress:
                     }
                 }
                 WorkshopGallery(item, state, retry = { load(item.id, true) })
-                state.requirements?.takeIf { selected }?.let { requirements ->
+                state.visibleRequirements?.takeIf { selected }?.let { requirements ->
                     ManagerSection(stringResource(R.string.ws_dependencies)) {
                         if (requirements.dlc.isNotEmpty()) ModDlcNotice(
                             ModDlcWarning(emptyList(), emptyList(), requirements.dlc), detailed = true)

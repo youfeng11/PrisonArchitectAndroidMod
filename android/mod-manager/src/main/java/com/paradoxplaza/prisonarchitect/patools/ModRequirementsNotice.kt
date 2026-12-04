@@ -10,14 +10,13 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun ModRequirementsNotice(requirements: WorkshopRequirements) {
+    if (requirements.checked && requirements.mods.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (!requirements.checked) {
             Text(stringResource(R.string.ws_requirements_unknown), style = MaterialTheme.typography.bodySmall)
-        } else if (requirements.mods.isNotEmpty()) {
+        } else {
             Text(stringResource(R.string.ws_required_mods), style = MaterialTheme.typography.titleSmall)
             for (mod in requirements.mods) Text("${mod.name} (${mod.id})", style = MaterialTheme.typography.bodyMedium)
-        } else if (requirements.dlc.isEmpty()) {
-            Text(stringResource(R.string.ws_requirements_none), style = MaterialTheme.typography.bodySmall)
         }
     }
 }
