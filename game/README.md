@@ -36,7 +36,7 @@
 - `NativeModCard`、`NativeModsDialogs`、`ModThumbnail` 绘制卡片、弹窗和缩略图。
 - `ManagerComponents` 统一 Material 3 的主操作栏、信息分区、状态标签与空状态。卡片在窄屏或大字体下将启用开关移至下一行；置顶、详情和删除使用操作菜单。工坊封面、截图和缩略图由 `WorkshopImage` 处理，成功加载透明图片后移除占位图。
 
-依赖方向为 View → ViewModel → Repository 接口 → 文件／网络实现，UI 模型独立于具体客户端。新增页面数据应先定义模型和仓库操作，再由 ViewModel 转换为只读 UI 状态；Compose 内仅保留输入、导航、动画和滚动状态。运行 `./gradlew.bat :mod-manager:testDebugUnitTest` 可验证搜索取消、详情局部失败、缓存保留与失败重试；存储事务继续使用 `verifyModStore`。
+依赖方向为 View → ViewModel → Repository 接口 → 文件／网络实现，UI 模型独立于具体客户端。新增页面数据应先定义模型和仓库操作，再由 ViewModel 转换为只读 UI 状态；Compose 内仅保留输入、导航、动画和滚动状态。工坊页面通过 `WorkshopActions` 上报事件，通过 `WorkshopUiState` 接收查询结果和可用筛选条件；事件在 Route 层绑定到所属 ViewModel。运行 `./gradlew.bat :mod-manager:testDebugUnitTest` 可验证搜索取消、详情局部失败、筛选保存、缓存保留与失败重试；存储事务继续使用 `verifyModStore`。
 
 原生补丁位于 `game/native/`。新增功能时，将 C 文件直接放在该目录，构建器按文件名排序编译，并将生成的对象一起链接。共享头文件也参与 Gradle 增量检查。需要接入新的引擎调用点时，在 `profiles/v49.json` 登记原指令和目标符号；需要转交寄存器参数时，在 `native/hooks.S` 加入对应入口。
 

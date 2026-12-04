@@ -126,14 +126,24 @@ class WorkshopViewModelTest {
         assertEquals(previousCalls + 1, repository.browseCalls)
     }
 
-    @Test fun keywordSearchDefaultsToRelevanceAndClearingItReturnsToBrowsing() = runTest(dispatcher) {
-        val model = WorkshopViewModel(SavedStateHandle(), FakeWorkshopRepository())
+    @Test fun relevanceIsAvailableOnlyForKeywordSearch() = runTest(dispatcher) {
+        val repository = FakeWorkshopRepository()
+        val model = WorkshopViewModel(SavedStateHandle(), repository)
+        model.show("english")
+        runCurrent()
+        assertFalse(model.uiState.value.filters.showRelevance)
+        model.sort(WorkshopSort.Relevance)
+        runCurrent()
+        assertEquals(WorkshopSort.Trending, model.uiState.value.query.sort)
+        assertEquals(1, repository.browseCalls)
         model.search("chair")
         runCurrent()
         assertEquals(WorkshopSort.Relevance, model.uiState.value.query.sort)
+        assertTrue(model.uiState.value.filters.showRelevance)
         model.search("")
         runCurrent()
         assertEquals(WorkshopSort.Trending, model.uiState.value.query.sort)
+        assertFalse(model.uiState.value.filters.showRelevance)
     }
 
     private class FakeWorkshopRepository : WorkshopRepository {

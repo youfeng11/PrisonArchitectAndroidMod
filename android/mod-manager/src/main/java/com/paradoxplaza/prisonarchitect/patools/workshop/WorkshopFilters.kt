@@ -23,43 +23,42 @@ import com.paradoxplaza.prisonarchitect.patools.R
 
 @Composable
 internal fun WorkshopFilters(
-    query: WorkshopQuery,
+    state: WorkshopFiltersUiState,
     active: Boolean,
     onSort: (WorkshopSort) -> Unit,
     onPeriod: (WorkshopPeriod) -> Unit,
 ) {
     var showPeriod by remember { mutableStateOf(false) }
-    LaunchedEffect(active, query.sort) { showPeriod = false }
-    val browseSorts = WorkshopSort.entries.filter { it != WorkshopSort.Relevance }
+    LaunchedEffect(active, state.selectedSort) { showPeriod = false }
     val sizeAnimation = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
     val fadeAnimation = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-        AnimatedVisibility(visible = query.text.isNotEmpty(),
+        AnimatedVisibility(visible = state.showRelevance,
             enter = expandHorizontally(sizeAnimation, expandFrom = Alignment.Start) + fadeIn(fadeAnimation),
             exit = shrinkHorizontally(sizeAnimation, shrinkTowards = Alignment.Start) + fadeOut(fadeAnimation)) {
             Row {
-                FilterChip(selected = query.sort == WorkshopSort.Relevance, enabled = active && query.text.isNotEmpty(),
+                FilterChip(selected = state.selectedSort == WorkshopSort.Relevance, enabled = active && state.showRelevance,
                     onClick = { onSort(WorkshopSort.Relevance) },
                     label = { Text(stringResource(R.string.ws_relevance)) })
                 Spacer(Modifier.width(8.dp))
             }
         }
-        browseSorts.forEachIndexed { index, sort ->
+        state.browseSorts.forEachIndexed { index, sort ->
             if (index > 0) Spacer(Modifier.width(8.dp))
             key(sort) {
                 if (sort == WorkshopSort.Trending) Box {
-                    FilterChip(selected = query.sort == sort, enabled = active, onClick = { showPeriod = true },
-                        label = { Text(if (query.sort == sort)
-                            stringResource(R.string.ws_trending_period, periodLabel(query.period))
+                    FilterChip(selected = state.selectedSort == sort, enabled = active, onClick = { showPeriod = true },
+                        label = { Text(if (state.selectedSort == sort)
+                            stringResource(R.string.ws_trending_period, periodLabel(state.selectedPeriod))
                             else stringResource(R.string.ws_trending), Modifier.animateContentSize(sizeAnimation)) },
                         trailingIcon = { Icon(painterResource(R.drawable.ms_chevron_right_24), null, Modifier.rotate(90f)) })
                     DropdownMenu(expanded = showPeriod, onDismissRequest = { showPeriod = false }) {
                         for (period in WorkshopPeriod.entries) DropdownMenuItem(
                             text = { Text(periodLabel(period)) },
-                            leadingIcon = { RadioButton(selected = query.period == period, onClick = null) },
+                            leadingIcon = { RadioButton(selected = state.selectedPeriod == period, onClick = null) },
                             onClick = { showPeriod = false; onPeriod(period) })
                     }
-                } else FilterChip(selected = query.sort == sort, enabled = active, onClick = { onSort(sort) },
+                } else FilterChip(selected = state.selectedSort == sort, enabled = active, onClick = { onSort(sort) },
                     label = { Text(stringResource(sort.label)) })
             }
         }

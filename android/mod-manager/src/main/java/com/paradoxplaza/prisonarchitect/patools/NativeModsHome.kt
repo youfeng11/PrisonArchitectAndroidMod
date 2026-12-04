@@ -67,10 +67,7 @@ internal fun NativeModsHome(
                 }
                 1 -> WorkshopBrowser(state = workshop, showProgress = state.showProgress,
                     installed = installed, active = pager.currentPage == 1,
-                    onShow = actions.showWorkshop, onSearch = actions.searchWorkshop,
-                    onSort = actions.sortWorkshop, onPage = actions.pageWorkshop,
-                    onPeriod = actions.periodWorkshop,
-                    onRetry = actions.retryListing, onSelect = select)
+                    actions = actions.workshop, onSelect = select)
             }
         }
     }

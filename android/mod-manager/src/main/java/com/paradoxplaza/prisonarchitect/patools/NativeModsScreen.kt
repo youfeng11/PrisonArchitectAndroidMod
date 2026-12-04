@@ -99,7 +99,7 @@ internal fun NativeModsScreen(
                     entry<Workshop> {}
                     entry<WorkshopDetail> { route ->
                         WorkshopDetails(route.item, canEdit = state.canEdit, showProgress = state.showProgress,
-                            onBack = back, download = actions.downloadWorkshop, state = workshopDetails, load = actions.showWorkshopDetails,
+                            onBack = back, download = actions.workshop.download, state = workshopDetails, load = actions.workshop.showDetails,
                             installed = route.item.id in installed, downloading = state.downloading == route.item.id)
                     }
                     entry<Manager> {

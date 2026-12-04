@@ -31,22 +31,17 @@ internal fun WorkshopBrowser(
     active: Boolean,
     installed: Set<String>,
     onSelect: (WorkshopItem) -> Unit,
-    onShow: (String) -> Unit,
-    onSearch: (String) -> Unit,
-    onSort: (WorkshopSort) -> Unit,
-    onPeriod: (WorkshopPeriod) -> Unit,
-    onPage: (Int) -> Unit,
-    onRetry: () -> Unit,
+    actions: WorkshopActions,
 ) {
     val (query, page, sort) = state.query
     var input by rememberSaveable { mutableStateOf(query) }
     var searchFocused by remember { mutableStateOf(false) }
     var showErrorDetails by rememberSaveable(query, page) { mutableStateOf(false) }
     val language = if (LocalConfiguration.current.locales[0].language == "zh") "schinese" else "english"
-    LaunchedEffect(language, active) { if (active) onShow(language) }
+    LaunchedEffect(language, active) { if (active) actions.show(language) }
     val keyboard = LocalSoftwareKeyboardController.current
     val search: () -> Unit = {
-        onSearch(input)
+        actions.search(input)
         searchFocused = false
         keyboard?.hide()
     }
@@ -72,7 +67,7 @@ internal fun WorkshopBrowser(
                             }
                         })
                 }) {}
-            WorkshopFilters(state.query, active, onSort, onPeriod)
+            WorkshopFilters(state.filters, active, actions.sort, actions.period)
             val grid = key(query, page, sort, state.query.period) { rememberLazyGridState() }
             if (showProgress) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
             val current = state.result
@@ -81,7 +76,7 @@ internal fun WorkshopBrowser(
                     Column(Modifier.widthIn(max = 640.dp).verticalScroll(rememberScrollState()),
                         horizontalAlignment = Alignment.CenterHorizontally) {
                         ManagerStateMessage(R.drawable.ic_dlc_warning, stringResource(R.string.mods_workshop_list_error))
-                        FilledTonalButton(onClick = onRetry) {
+                        FilledTonalButton(onClick = actions.retry) {
                             ModActionLabel(R.drawable.ms_refresh_24, R.string.mods_workshop_retry_list)
                         }
                         TextButton(onClick = { showErrorDetails = !showErrorDetails }) { Text(stringResource(R.string.ws_error_details)) }
@@ -106,7 +101,7 @@ internal fun WorkshopBrowser(
                             WorkshopCard(item, item.id in installed, onClick = { onSelect(item) })
                         }
                     }
-                    WorkshopPagination(page, current.lastPage, onPage,
+                    WorkshopPagination(page, current.lastPage, actions.goToPage,
                         Modifier.align(Alignment.BottomCenter).windowInsetsPadding(bottomInsets)
                             .padding(bottom = FloatingToolbarDefaults.ScreenOffset)
                             .onSizeChanged { paginationHeight = it.height })

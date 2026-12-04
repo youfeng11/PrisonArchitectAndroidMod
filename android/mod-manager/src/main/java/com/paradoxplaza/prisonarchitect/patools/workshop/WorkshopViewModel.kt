@@ -39,7 +39,9 @@ internal class WorkshopViewModel @Inject constructor(
         }
         load(query.copy(text = next, sort = sort, page = 1))
     }
-    fun sort(value: WorkshopSort) = load(query.copy(sort = value, page = 1))
+    fun sort(value: WorkshopSort) {
+        if (value in uiState.value.filters.availableSorts) load(query.copy(sort = value, page = 1))
+    }
     fun period(value: WorkshopPeriod) = load(query.copy(sort = WorkshopSort.Trending, period = value, page = 1))
     fun retry() = load(query, force = true)
 

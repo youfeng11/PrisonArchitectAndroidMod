@@ -8,6 +8,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import com.paradoxplaza.prisonarchitect.patools.workshop.WorkshopViewModel
+import com.paradoxplaza.prisonarchitect.patools.workshop.WorkshopActions
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -92,14 +93,16 @@ internal fun NativeModsRoute(model: NativeModsViewModel, workshop: WorkshopViewM
                 remove = model::remove,
                 play = model::play,
                 openRepository = openRepository,
-                downloadWorkshop = model::downloadWorkshop,
-                showWorkshop = workshop::show,
-                searchWorkshop = workshop::search,
-                sortWorkshop = workshop::sort,
-                periodWorkshop = workshop::period,
-                pageWorkshop = workshop::goTo,
-                retryListing = workshop::retry,
-                showWorkshopDetails = workshop::showDetails,
+                workshop = WorkshopActions(
+                    show = workshop::show,
+                    search = workshop::search,
+                    sort = workshop::sort,
+                    period = workshop::period,
+                    goToPage = workshop::goTo,
+                    retry = workshop::retry,
+                    showDetails = workshop::showDetails,
+                    download = model::downloadWorkshop,
+                ),
             ),
             snackbar = snackbar,
         )

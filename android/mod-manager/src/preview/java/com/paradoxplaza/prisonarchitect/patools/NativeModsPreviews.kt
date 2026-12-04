@@ -4,6 +4,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.tooling.preview.Preview
+import com.paradoxplaza.prisonarchitect.patools.workshop.WorkshopActions
 import java.nio.file.Paths
 
 private val sampleMods = listOf(
@@ -13,21 +14,9 @@ private val sampleMods = listOf(
 )
 
 private val previewActions = NativeModsActions(
-    openRepository = {},
-    downloadWorkshop = {},
-    showWorkshop = {},
-    searchWorkshop = {},
-    sortWorkshop = {},
-    periodWorkshop = {},
-    pageWorkshop = {},
-    retryListing = {},
-    showWorkshopDetails = { _, _ -> },
-    pickMod = {},
-    refresh = {},
-    enable = { _, _ -> },
-    move = { _, _ -> },
-    remove = {},
-    play = {},
+    openRepository = {}, workshop = WorkshopActions(show = {}, search = {}, sort = {}, period = {},
+        goToPage = {}, retry = {}, showDetails = { _, _ -> }, download = {}), pickMod = {}, refresh = {},
+    enable = { _, _ -> }, move = { _, _ -> }, remove = {}, play = {},
 )
 
 @Preview(name = "Empty mod list", widthDp = 390, heightDp = 760)
