@@ -40,6 +40,10 @@
 
 依赖方向为 View → ViewModel → Repository 接口 → 文件／网络实现，UI 模型独立于具体客户端。新增页面数据应先定义模型和仓库操作，再由 ViewModel 转换为只读 UI 状态；Compose 内仅保留输入、导航、动画和滚动状态。工坊页面通过 `WorkshopActions` 上报事件，通过 `WorkshopUiState` 接收查询结果和可用筛选条件；事件在 Route 层绑定到所属 ViewModel。运行 `./gradlew.bat :mod-manager:testDebugUnitTest` 可验证搜索取消、详情局部失败、筛选保存、缓存保留与失败重试；存储事务继续使用 `verifyModStore`。
 
+Material 3 1.5.0 的 `ChildSemanticsNode.applySemantics` 可能在节点分离后收到待处理的语义回调，随后遍历祖先并抛出 `visitAncestors called on an unattached node`。管理器通过 AGP instrumentation 对该类的这个方法插入 `isAttached` 检查，忽略分离节点的回调；正常节点、原生 Floating Toolbar 和无障碍功能继续使用库实现。修复位于 `build-logic/src/main/kotlin/pa/android/Material3SemanticsGuard.kt`，同时应用于正式和预览变体；升级 Material 3 时应复查该补丁及对应的生命周期回归测试。
+
+预览入口的 `screen=semantics` 会直接对真实 Material 3 依赖的未挂载节点执行回调检查，成功后显示已安装模组样例，并输出 `PASemanticsRegression` 日志。主机回归测试同时检查挂载和重新挂载后的正常回调仍会执行。
+
 原生补丁位于 `game/native/`。新增功能时，将 C 文件直接放在该目录，构建器按文件名排序编译，并将生成的对象一起链接。共享头文件也参与 Gradle 增量检查。需要接入新的引擎调用点时，在 `profiles/v49.json` 登记原指令和目标符号；需要转交寄存器参数时，在 `native/hooks.S` 加入对应入口。
 
 模组加载的回归入口是 [verify_native_mod_scan.py](checks/verify_native_mod_scan.py)，路径、资源、语言、声音和定义合并的场景在 [mod_loading/](checks/mod_loading/) 中。多个检查共用的模组数据解析、坐标和像素计算位于 [support/](checks/support/)。Gradle 在 `ModFixtures.kt` 中为样本命名，在 `GameChecks.kt` 中为每项检查选择样本。

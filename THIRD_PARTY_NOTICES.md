@@ -17,6 +17,8 @@
 
 ## 构建依赖
 
+Material 3 语义节点兼容修复使用 [ASM](https://asm.ow2.io/) 在构建期处理字节码，采用 BSD-3-Clause 许可证；该工具库不打包进游戏。
+
 原生签名校验库中的 `game/signature-guard/sha256/sha256.c` 和 `sha256.h` 来自 Brad Conte 的 [crypto-algorithms](https://github.com/B-Con/crypto-algorithms)。上游将代码声明为公有领域（public domain），源文件保留作者和免责声明；仅用于计算公开文件与证书的 SHA-256。
 
 工坊依赖区域通过 [jsoup](https://jsoup.org/) 解析，采用 MIT 许可证。

@@ -2,6 +2,7 @@ package com.paradoxplaza.prisonarchitect.patools
 
 import android.content.res.Configuration
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -9,6 +10,9 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsConfiguration
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -145,6 +149,7 @@ class DesignPreviewActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (intent.getStringExtra("screen") == "semantics") verifyDetachedSemanticsCallback()
         setContent {
             when (intent.getStringExtra("screen")) {
                 "workshop" -> WorkshopBrowserPreview()
@@ -161,4 +166,16 @@ class DesignPreviewActivity : ComponentActivity() {
             }
         }
     }
+}
+
+/** Exercises the real dependency class; an unpatched Material 3 1.5.0 throws here. */
+private fun verifyDetachedSemanticsCallback() {
+    var applied = false
+    val properties: SemanticsPropertyReceiver.() -> Unit = { applied = true }
+    val type = Class.forName("androidx.compose.material3.internal.ChildSemanticsNode")
+    val node = type.declaredConstructors.single { it.parameterCount == 1 }.newInstance(properties)
+    check(!(node as Modifier.Node).isAttached)
+    type.getMethod("applySemantics", SemanticsPropertyReceiver::class.java).invoke(node, SemanticsConfiguration())
+    check(!applied) { "Detached node must not publish semantics" }
+    Log.i("PASemanticsRegression", "PASS: detached Material 3 semantics callback ignored")
 }

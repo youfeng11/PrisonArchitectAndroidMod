@@ -14,8 +14,10 @@ smali = "3.0.10"
 junit = "4.13.2"
 coroutines = "1.11.0"
 jsoup = "1.24.1"
+asm = "9.9.1"
 
 [libraries]
+asm = { module = "org.ow2.asm:asm", version.ref = "asm" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
 hilt-compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "hilt" }

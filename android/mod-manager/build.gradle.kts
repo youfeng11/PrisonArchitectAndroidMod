@@ -1,3 +1,12 @@
+import com.android.build.api.instrumentation.AsmClassVisitorFactory
+import com.android.build.api.instrumentation.ClassContext
+import com.android.build.api.instrumentation.ClassData
+import com.android.build.api.instrumentation.FramesComputationMode
+import com.android.build.api.instrumentation.InstrumentationParameters
+import com.android.build.api.instrumentation.InstrumentationScope
+import org.objectweb.asm.ClassVisitor
+import pa.android.Material3SemanticsGuard
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -35,6 +44,16 @@ androidComponents {
     beforeVariants {
         (it as com.android.build.api.variant.HasUnitTestBuilder).enableUnitTest = true
     }
+    onVariants {
+        it.instrumentation.transformClassesWith(Material3SemanticsGuardFactory::class.java, InstrumentationScope.ALL) {}
+        it.instrumentation.setAsmFramesComputationMode(FramesComputationMode.COMPUTE_FRAMES_FOR_INSTRUMENTED_METHODS)
+    }
+}
+
+abstract class Material3SemanticsGuardFactory : AsmClassVisitorFactory<InstrumentationParameters.None> {
+    override fun isInstrumentable(classData: ClassData) = classData.className == Material3SemanticsGuard.CLASS_NAME
+    override fun createClassVisitor(classContext: ClassContext, nextClassVisitor: ClassVisitor) =
+        Material3SemanticsGuard.visitor(nextClassVisitor)
 }
 
 kotlin {
