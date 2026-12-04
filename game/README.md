@@ -34,6 +34,7 @@
 - `ModStorageModule` 使用 Hilt 绑定两个仓库实现，`AppCoroutines` 提供可替换的 IO 调度器和进程级清理作用域。页面销毁后的暂存清理继续运行，不再为每个清理任务创建独立协程作用域。
 - `NativeModsRoute` 按生命周期收集只读 `StateFlow`，并在界面处于 STARTED 时消费启动游戏事件。`NativeModsScreen` 协调 Navigation 3 返回栈和弹窗，`NativeModsHome` 组织共享顶部栏、Pager 和启动栏。`WorkshopUiState.kt` 定义工坊列表与详情状态，`WorkshopViewModel` 分别通过 `uiState` 和 `detailsState` 发布，列表请求与详情请求各自管理取消和错误。Compose 页面处理输入、滚动和拖动。
 - `NativeModCard`、`NativeModsDialogs`、`ModThumbnail` 绘制卡片、弹窗和缩略图。
+- 游戏任务结束（例如从最近任务中划掉游戏卡片）时，`GameSessionTracker` 在 SDL 销毁回调完成后释放会话并结束游戏主进程，让下一次进入重新初始化原生引擎；管理器的 `:patools_mods` 进程独立保留。普通切后台和配置变化不会触发这项进程回收。
 - `ManagerComponents` 统一 Material 3 的主操作栏、信息分区、状态标签与空状态。卡片在窄屏或大字体下将启用开关移至下一行；置顶、详情和删除使用操作菜单。工坊封面、截图和缩略图由 `WorkshopImage` 处理，成功加载透明图片后移除占位图。
 
 `preview` 变体使用独立包名 `com.paradoxplaza.prisonarchitect.patools.preview` 和样例数据，提供手机、窄屏大字体、平板及深浅色的 Compose 预览。可用 `./gradlew.bat :mod-manager:assemblePreview` 构建后，在测试设备安装 `android/mod-manager/build/outputs/apk/preview/mod-manager-preview.apk`，通过 `adb shell am start -n com.paradoxplaza.prisonarchitect.patools.preview/com.paradoxplaza.prisonarchitect.patools.DesignPreviewActivity --es screen workshop` 打开样例。`screen` 支持 `installed`（默认）、`workshop`、`details`、`empty`、`loading`、`install`、`mod-details`、`error`、`workshop-error` 和 `workshop-empty`。`navigation` 使用完整导航栈，可从工坊卡片测试共享元素展开和返回。预览入口不访问游戏服务，不包含在正式游戏使用的 `debug` 变体中。

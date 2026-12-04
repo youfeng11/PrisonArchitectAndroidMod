@@ -31,7 +31,14 @@ internal object GameSessionTracker {
 
     @JvmStatic
     fun onGameDestroy(activity: Activity) {
-        if (owner === activity) close()
+        if (owner !== activity) return
+        close()
+        // SDL clears its Java fields, but the v49 native engine is not safe to initialize twice.
+        // Task dismissal finishes the game; ordinary backgrounding does not reach this branch.
+        if (activity.isFinishing && !activity.isChangingConfigurations) {
+            Log.i("PAGameSession", "Game task finished; releasing native process")
+            Process.killProcess(Process.myPid())
+        }
     }
 
     private fun close() {
