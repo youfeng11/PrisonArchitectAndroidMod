@@ -84,7 +84,7 @@ internal class ModImportDiagnostics @Inject constructor(@ApplicationContext priv
         val exit = if (Build.VERSION.SDK_INT >= 30) {
             manager.getHistoricalProcessExitReasons(context.packageName, 0, 32).firstOrNull {
                 it.processName == "${context.packageName}:patools_mods" && it.timestamp > seen &&
-                    (it.reason in CRASH_REASONS ||
+                    (it.reason in CRASH_REASONS || isMemoryLimited(it.description) ||
                         (it.processStateSummary?.toString(Charsets.UTF_8)?.let { state ->
                             state.startsWith(PREFIX) && state != PREFIX + "IDLE"
                         } == true && it.reason !in NORMAL_REASONS))
@@ -108,6 +108,7 @@ internal class ModImportDiagnostics @Inject constructor(@ApplicationContext priv
         val reason = when {
             exit?.reason == ApplicationExitInfo.REASON_CRASH_NATIVE -> R.string.mods_error_previous_native_crash
             exit?.reason == ApplicationExitInfo.REASON_LOW_MEMORY ||
+                isMemoryLimited(exit?.description) ||
                 exit?.description?.contains("mem_pressure", ignoreCase = true) == true ||
                 javaReport.contains("java.lang.OutOfMemoryError") -> R.string.mods_error_previous_memory
             else -> R.string.mods_error_previous_exit
@@ -134,12 +135,16 @@ internal class ModImportDiagnostics @Inject constructor(@ApplicationContext priv
     private fun deviceDetails(): String = buildString {
         append("Device: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
         append("\nAndroid: ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(')')
+        append("\nTarget SDK: ").append(context.applicationInfo.targetSdkVersion)
         append("\nProcess: ").append(if (Process.is64Bit()) "64-bit" else "32-bit")
         append("\nABIs: ").append(Build.SUPPORTED_ABIS.joinToString())
         append("\nHeap limit (MiB): ").append(Runtime.getRuntime().maxMemory() / (1024 * 1024))
     }
 
     private companion object {
+        // Android 17 reports this limit as REASON_OTHER, including outside an active import.
+        fun isMemoryLimited(description: String?) = description?.contains("MemoryLimiter:AnonSwap") == true
+
         const val TAG = "PAToolsMods"
         const val PREFIX = "PA_IMPORT:"
         @Volatile var currentStage = "IDLE"

@@ -43,6 +43,16 @@
 
 ## 工具与构建参数
 
+### Android 17 兼容范围
+
+管理器与桥接代码使用 Android 17（API 37）编译。最终 APK 仍沿用 v49 的 `targetSdkVersion=26`，因此编译 SDK 37 不代表已启用目标 SDK 37 的行为变更；本次适配没有修改目标 SDK。官方分别列出了[影响所有应用的变更](https://developer.android.com/about/versions/17/behavior-changes-all)与[仅影响目标 SDK 37 的变更](https://developer.android.com/about/versions/17/behavior-changes-17)。
+
+Android 17 的应用内存限制可能以 `REASON_OTHER` 和 `MemoryLimiter:AnonSwap` 描述终止进程。管理器会识别该标记，即使最后记录的导入阶段为 IDLE，也会在下次打开时显示内存退出原因；详情同时记录设备 API 和 APK 实际目标 SDK。该诊断不阻止系统结束进程。
+
+游戏引擎和最终打包的原生库仅有 ARMv7。设备必须支持 ARMv7 应用，或提供可用的厂商兼容层；只有 ARM64 的标准系统无法运行本项目的旧引擎。编译 SDK、ZIP 对齐或修改目标 SDK 都不能生成缺失的 ARM64 引擎。[NDK 文档](https://android.googlesource.com/platform/ndk/+/HEAD/docs/BuildSystemMaintainers.md#page-sizes)说明 16 KiB 页支持针对 64 位 ABI；ARMv7 继续使用 4 KiB 页对齐。
+
+目前尚未在 Android 17 设备上验证游戏运行、模组导入和返回流程，不将离线构建通过视为完整运行兼容。
+
 Gradle Wrapper 使用 Gradle 9.6.0，构建工具使用 Build Tools 36.1.0 和 NDK 29.0.13113456。Android 插件、模组管理器依赖、smali／baksmali 和构建测试依赖的版本统一维护在 [Gradle 版本目录](../gradle/libs.versions.toml)。
 
 | 参数 | 默认值或用途 |
