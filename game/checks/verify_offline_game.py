@@ -22,6 +22,18 @@ def verify(apk, obb, aapt, project_version):
         with archive.open(asset) as installed:
             assert file_digest(installed, "sha256").digest() == file_digest(source, "sha256").digest()
         elf = ELFFile(BytesIO(archive.read(LIBRARY)))
+    dynamic = next(elf.iter_segments(type="PT_DYNAMIC"))
+    dynamic_section = elf.get_section_by_name(".dynamic")
+    assert dynamic_section["sh_offset"] == dynamic["p_offset"], "ELF dynamic table offset mismatch"
+    assert dynamic_section["sh_size"] == dynamic["p_filesz"], "ELF dynamic table size mismatch"
+    assert dynamic_section["sh_addr"] == dynamic["p_vaddr"], "ELF dynamic table address mismatch"
+    strings = elf.get_section(dynamic_section["sh_link"])
+    tags = {tag.entry.d_tag: tag.entry for tag in dynamic.iter_tags()}
+    assert strings["sh_addr"] == tags["DT_STRTAB"].d_ptr, "ELF dynamic string table address mismatch"
+    assert strings["sh_size"] == tags["DT_STRSZ"].d_val, "ELF dynamic string table size mismatch"
+    dependencies = [tag.needed for tag in dynamic.iter_tags() if tag.entry.d_tag == "DT_NEEDED"]
+    assert dependencies == [tag.needed for tag in dynamic_section.iter_tags() if tag.entry.d_tag == "DT_NEEDED"]
+    assert dependencies.count("libpaguard.so") == 1
     manifest = check_output([aapt, "dump", "xmltree", apk, "AndroidManifest.xml"]).decode()
     badging = check_output([aapt, "dump", "badging", apk]).decode()
     assert "name='com.paradoxplaza.prisonarchitect.mod'" in badging
@@ -63,7 +75,7 @@ def verify(apk, obb, aapt, project_version):
         query(0x4AC5E0, chapter, int(1 <= chapter <= 5))
     for address in (0x4A87A8, 0x4A87B0, 0x4A8DDC):
         query(address, 0, 0)
-    print("Mod package, project version, component classes, signature permission, bundled OBB and startup verified.")
+    print("Mod package, project version, component classes, signature permission, ELF dependency tables, bundled OBB and startup verified.")
 
 
 if __name__ == "__main__":

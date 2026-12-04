@@ -49,6 +49,15 @@ internal fun requireNativeGuard(bytes: ByteArray): ByteArray {
         .takeWhile { elf.i32(it) != 0 }.map { elf.u32(it) to elf.u32(it + 4) }
     val stringsAddress = tags.single { it.first == 5L }.second
     val stringsSize = tags.single { it.first == 10L }.second.toInt()
+    require(elf.u16(46) == 40 && elf.u16(48) > 0) { "Expected ELF32 section headers" }
+    val sections = (0 until elf.u16(48)).map { elf.i32(32) + it * 40 }
+    sections.forEach { elf.bounds(it, 40) }
+    val dynamicSection = sections.single { elf.i32(it + 4) == 6 }
+    require(elf.u32(dynamicSection + 16) == elf.u32(dynamic + 4) &&
+        elf.u32(dynamicSection + 20) == elf.u32(dynamic + 16)) { "Inconsistent ELF dynamic table" }
+    val stringsSection = sections[elf.i32(dynamicSection + 24)]
+    require(elf.i32(stringsSection + 4) == 3 && elf.u32(stringsSection + 12) == stringsAddress &&
+        elf.i32(stringsSection + 20) == stringsSize) { "Inconsistent ELF dynamic string table" }
     val segment = loads.single { stringsAddress >= elf.u32(it + 8) && stringsAddress < elf.u32(it + 8) + elf.u32(it + 16) }
     val stringsOffset = (elf.u32(segment + 4) + stringsAddress - elf.u32(segment + 8)).toInt()
     val strings = concatenate(elf.slice(stringsOffset, stringsSize), "libpaguard.so\u0000".toByteArray())
@@ -73,6 +82,14 @@ internal fun requireNativeGuard(bytes: ByteArray): ByteArray {
     elf.put32(dynamic + 20, table.size.toLong())
     elf.put32(dynamic + 24, 4)
     elf.put32(dynamic + 28, 4)
+    // Android reads dependencies from SHT_DYNAMIC before using PT_DYNAMIC for relocation.
+    elf.put32(dynamicSection + 8, elf.u32(dynamicSection + 8) and 1L.inv())
+    elf.put32(dynamicSection + 12, address(dynamicAt))
+    elf.put32(dynamicSection + 16, dynamicAt.toLong())
+    elf.put32(dynamicSection + 20, table.size.toLong())
+    elf.put32(stringsSection + 12, address(stringsAt))
+    elf.put32(stringsSection + 16, stringsAt.toLong())
+    elf.put32(stringsSection + 20, strings.size.toLong())
     return concatenate(elf.bytes, ByteArray(stringsAt - bytes.size), strings,
         ByteArray(dynamicAt - stringsAt - strings.size), table)
 }
