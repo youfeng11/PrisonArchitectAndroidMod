@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +16,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.CircularProgressIndicator
@@ -128,27 +131,20 @@ internal fun NativeModsList(
             if (!state.loaded) item {
                 Box(Modifier.fillMaxWidth().fillParentMaxHeight(0.7f), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             }
-            if (state.loaded) item {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        stringResource(R.string.mods_enabled_count, enabledCount, mods.size),
-                        Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    FilledTonalButton(enabled = controlsEnabled, onClick = actions.pickMod) {
-                        ModActionLabel(R.drawable.ms_add_24, R.string.mods_import)
+            if (state.loaded && mods.isEmpty()) item {
+                Column(Modifier.fillMaxWidth().fillParentMaxHeight()) {
+                    ModListHeader(enabledCount, mods.size, controlsEnabled, actions.pickMod)
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        ManagerStateMessage(R.drawable.ms_extension_24, stringResource(R.string.mods_empty_title),
+                            stringResource(R.string.mods_empty), Modifier.fillMaxWidth().verticalScroll(rememberScrollState()))
                     }
                 }
             }
-            if (state.loaded) item {
-                if (mods.isEmpty()) ManagerStateMessage(
-                    R.drawable.ms_extension_24, stringResource(R.string.mods_empty_title),
-                    stringResource(R.string.mods_empty), Modifier.fillMaxWidth())
-                else Text(stringResource(R.string.mods_priority_hint),
+            if (state.loaded && mods.isNotEmpty()) item {
+                ModListHeader(enabledCount, mods.size, controlsEnabled, actions.pickMod)
+            }
+            if (state.loaded && mods.isNotEmpty()) item {
+                Text(stringResource(R.string.mods_priority_hint),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
             itemsIndexed(mods, key = { _, mod -> mod.directory.toString() }) { index, mod ->
@@ -215,6 +211,18 @@ internal fun NativeModsList(
             isRefreshing = state.refreshing,
             modifier = Modifier.align(Alignment.TopCenter),
         )
+    }
+}
+
+@Composable
+private fun ModListHeader(enabledCount: Int, total: Int, enabled: Boolean, onImport: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.mods_enabled_count, enabledCount, total), Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium)
+        FilledTonalButton(enabled = enabled, onClick = onImport) {
+            ModActionLabel(R.drawable.ms_add_24, R.string.mods_import)
+        }
     }
 }
 
