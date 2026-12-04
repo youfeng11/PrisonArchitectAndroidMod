@@ -34,6 +34,7 @@
 - `ModStorageModule` 使用 Hilt 绑定两个仓库实现，`AppCoroutines` 提供可替换的 IO 调度器和进程级清理作用域。页面销毁后的暂存清理继续运行，不再为每个清理任务创建独立协程作用域。
 - `NativeModsRoute` 按生命周期收集只读 `StateFlow`，并在界面处于 STARTED 时消费启动游戏事件。`NativeModsScreen` 协调 Navigation 3 返回栈和弹窗，`NativeModsHome` 组织共享顶部栏、Pager 和启动栏。`WorkshopUiState.kt` 定义工坊列表与详情状态，`WorkshopViewModel` 分别通过 `uiState` 和 `detailsState` 发布，列表请求与详情请求各自管理取消和错误。Compose 页面处理输入、滚动和拖动。
 - `NativeModCard`、`NativeModsDialogs`、`ModThumbnail` 绘制卡片、弹窗和缩略图。
+- `ManagerComponents` 统一 Material 3 的主操作栏、信息分区、状态标签与空状态。卡片在窄屏或大字体下将启用开关移至下一行；置顶、详情和删除使用操作菜单。工坊封面、截图和缩略图由 `WorkshopImage` 处理，成功加载透明图片后移除占位图。
 
 依赖方向为 View → ViewModel → Repository 接口 → 文件／网络实现，UI 模型独立于具体客户端。新增页面数据应先定义模型和仓库操作，再由 ViewModel 转换为只读 UI 状态；Compose 内仅保留输入、导航、动画和滚动状态。运行 `./gradlew.bat :mod-manager:testDebugUnitTest` 可验证搜索取消、详情局部失败、缓存保留与失败重试；存储事务继续使用 `verifyModStore`。
 

@@ -11,6 +11,6 @@ internal class SteamWorkshopRepository @Inject constructor(
     override suspend fun details(id: String) = withContext(io) { SteamWorkshop.details(id) }
     override suspend fun page(id: String) = withContext(io) { SteamWorkshop.page(id) }
     override suspend fun browse(query: WorkshopQuery) = withContext(io) {
-        SteamWorkshop.browse(query.text, query.page, query.language, query.sort)
+        SteamWorkshop.browse(query)
     }
 }

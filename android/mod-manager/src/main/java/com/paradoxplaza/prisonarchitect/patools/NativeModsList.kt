@@ -120,13 +120,13 @@ internal fun NativeModsList(
         contentAlignment = Alignment.TopCenter,
     ) {
         LazyColumn(
-            Modifier.widthIn(max = 740.dp).fillMaxSize().then(dragGesture),
+            Modifier.widthIn(max = 840.dp).fillMaxSize().then(dragGesture),
             state = listState,
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (!state.loaded) item {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                Box(Modifier.fillMaxWidth().fillParentMaxHeight(0.7f), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             }
             if (state.loaded) item {
                 Row(
@@ -140,16 +140,16 @@ internal fun NativeModsList(
                         style = MaterialTheme.typography.titleMedium,
                     )
                     FilledTonalButton(enabled = controlsEnabled, onClick = actions.pickMod) {
-                        ModActionLabel(R.drawable.ms_add_24, R.string.mods_import_local)
+                        ModActionLabel(R.drawable.ms_add_24, R.string.mods_import)
                     }
                 }
             }
             if (state.loaded) item {
-                Text(
-                    stringResource(if (mods.isEmpty()) R.string.mods_empty else R.string.mods_priority_hint),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                )
+                if (mods.isEmpty()) ManagerStateMessage(
+                    R.drawable.ms_extension_24, stringResource(R.string.mods_empty_title),
+                    stringResource(R.string.mods_empty), Modifier.fillMaxWidth())
+                else Text(stringResource(R.string.mods_priority_hint),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
             itemsIndexed(mods, key = { _, mod -> mod.directory.toString() }) { index, mod ->
                 val key = mod.directory.toString()
@@ -178,6 +178,7 @@ internal fun NativeModsList(
                     canMoveToTop = index > 0,
                     elevated = elevated,
                     thumbnailRevision = state.thumbnailRevision,
+                    priority = if (mod.enabled) index + 1 else null,
                     onToggle = { actions.enable(mod, it) },
                     onMoveToTop = {
                         actions.move(mod, 0)

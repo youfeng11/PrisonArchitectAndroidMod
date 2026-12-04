@@ -23,8 +23,17 @@
     <string name="ws_clear_search">Clear search</string>
     <string name="ws_back">Back</string>
     <string name="ws_trending">Trending</string>
+    <string name="ws_trending_period">Trending · %1$s</string>
     <string name="ws_recent">Newest</string>
     <string name="ws_subscribed">Most subscribed</string>
+    <string name="ws_top_rated">Top rated</string>
+    <string name="ws_recently_updated">Recently updated</string>
+    <string name="ws_relevance">Relevance</string>
+    <string name="ws_all_time">All time</string>
+    <plurals name="ws_past_days">
+        <item quantity="one">Past day</item>
+        <item quantity="other">Past %1$d days</item>
+    </plurals>
     <string name="ws_subscribers">%1$,d subscribers</string>
     <string name="mods_workshop_browse">Steam Workshop</string>
     <string name="mods_workshop_search">Search mods or item ID</string>
@@ -44,9 +53,9 @@
     <string name="mods_launcher_label">PA Mod Manager</string>
     <string name="mods_title">Mod Manager</string>
     <string name="mods_import">Import mod</string>
-    <string name="mods_enabled_count">%1$d of %2$d enabled</string>
-    <string name="mods_empty">No mods installed. Browse the Workshop or import a local mod archive to get started.</string>
-    <string name="mods_priority_hint">Mods higher in the list take priority. Touch and hold a card with a handle to reorder it.</string>
+    <string name="mods_enabled_count">%1$d/%2$d enabled</string>
+    <string name="mods_empty">Browse the Workshop or import a local mod archive to get started.</string>
+    <string name="mods_priority_hint">Higher mods take priority. Hold a card to reorder.</string>
     <string name="mods_replace_title">Replace installed mod?</string>
     <string name="mods_replace_message">%1$s is already installed. Its enabled state and load order will be kept.</string>
     <string name="mods_replace">Replace</string>
@@ -111,4 +120,17 @@
     <string name="mods_error_archive_format">Unsupported mod archive. Use ZIP, RAR, 7z, TAR, TAR.GZ, TAR.BZ2 or TAR.XZ.</string>
     <string name="mods_error_archive_entry">Mod archives may contain only regular files and folders.</string>
     <string name="mods_error_archive_unavailable">The archive reader could not load on this device. Try importing the mod as a ZIP file.</string>
+    <string name="mods_more_actions">More actions for %1$s</string>
+    <string name="mods_priority_position">Priority %1$d</string>
+    <string name="mods_empty_title">No mods installed</string>
+    <string name="mods_workshop_tab">Workshop</string>
+    <string name="ws_page">Page %1$d of %2$d</string>
+    <string name="ws_empty_suggestion">Try a different name or Workshop item ID.</string>
+    <string name="ws_dependencies">Dependencies</string>
+    <string name="ws_size_label">File size</string>
+    <string name="ws_created_label">Published</string>
+    <string name="ws_updated_label">Updated</string>
+    <string name="ws_no_preview">No preview image</string>
+    <string name="mods_active">Enabled</string>
+    <string name="mods_inactive">Disabled</string>
 </resources>

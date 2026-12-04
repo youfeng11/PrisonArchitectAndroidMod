@@ -18,6 +18,7 @@ private val previewActions = NativeModsActions(
     showWorkshop = {},
     searchWorkshop = {},
     sortWorkshop = {},
+    periodWorkshop = {},
     pageWorkshop = {},
     retryListing = {},
     showWorkshopDetails = { _, _ -> },

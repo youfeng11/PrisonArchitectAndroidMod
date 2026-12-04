@@ -3,6 +3,7 @@ package com.paradoxplaza.prisonarchitect.patools
 import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.annotation.StringRes
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
@@ -10,13 +11,21 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 
@@ -24,8 +33,10 @@ import androidx.compose.ui.unit.dp
 internal fun ModErrorDialog(message: String, details: String, onClose: () -> Unit, onRetry: (() -> Unit)? = null) {
     val context = LocalContext.current
     val title = stringResource(R.string.mods_error_title)
+    var expanded by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onClose,
+        icon = { Icon(painterResource(R.drawable.ic_dlc_warning), null, tint = MaterialTheme.colorScheme.error) },
         title = { Text(title) },
         text = {
             SelectionContainer {
@@ -34,8 +45,9 @@ internal fun ModErrorDialog(message: String, details: String, onClose: () -> Uni
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(message)
-                    if (onRetry != null) TextButton(onClick = onRetry) { Text(stringResource(R.string.mods_workshop_retry)) }
-                    if (details.isNotBlank()) Text(
+                    if (onRetry != null) OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.mods_workshop_retry)) }
+                    if (details.isNotBlank()) TextButton(onClick = { expanded = !expanded }) { Text(stringResource(R.string.ws_error_details)) }
+                    if (expanded && details.isNotBlank()) Text(
                         details,
                         style = MaterialTheme.typography.bodySmall,
                         fontFamily = FontFamily.Monospace,
@@ -64,13 +76,17 @@ internal fun ModConfirmationDialog(
     confirmEnabled: Boolean = true,
     @StringRes cancelLabel: Int = R.string.mods_cancel,
     onCancel: () -> Unit = onDismiss,
+    @DrawableRes icon: Int? = null,
+    destructive: Boolean = false,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        icon = icon?.let { resource -> { Icon(painterResource(resource), null) } },
         title = { Text(stringResource(title)) },
         text = { Text(message) },
         confirmButton = {
-            TextButton(onClick = onConfirm, enabled = confirmEnabled) {
+            TextButton(onClick = onConfirm, enabled = confirmEnabled,
+                colors = ButtonDefaults.textButtonColors(contentColor = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)) {
                 Text(stringResource(confirmLabel))
             }
         },
@@ -96,6 +112,7 @@ internal fun ModInstallDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
+        icon = { Icon(painterResource(R.drawable.ms_add_24), null) },
         title = { Text(stringResource(if (replacing) R.string.mods_replace_title else R.string.mods_import)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -113,6 +130,7 @@ internal fun ModInstallDialog(
 internal fun ModDetailsDialog(mod: InstalledMod, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
+        icon = { Icon(painterResource(R.drawable.ms_extension_24), null) },
         title = { Text(mod.name) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {

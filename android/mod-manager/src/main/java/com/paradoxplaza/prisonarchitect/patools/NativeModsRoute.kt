@@ -73,6 +73,7 @@ internal fun NativeModsRoute(model: NativeModsViewModel, workshop: WorkshopViewM
                 onConfirm = model::restart,
                 onDismiss = model::dismissRestart,
                 cancelLabel = R.string.mods_return,
+                icon = R.drawable.ms_sports_esports_24,
                 onCancel = {
                     model.dismissRestart()
                     openGame()
@@ -95,6 +96,7 @@ internal fun NativeModsRoute(model: NativeModsViewModel, workshop: WorkshopViewM
                 showWorkshop = workshop::show,
                 searchWorkshop = workshop::search,
                 sortWorkshop = workshop::sort,
+                periodWorkshop = workshop::period,
                 pageWorkshop = workshop::goTo,
                 retryListing = workshop::retry,
                 showWorkshopDetails = workshop::showDetails,

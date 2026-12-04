@@ -49,17 +49,19 @@ internal object SteamWorkshop {
             steamFileUrl(item.optString("preview_url"))?.toString(), item.optLong("subscriptions"))
     }
 
-    fun browse(search: String, page: Int, language: String, sort: String = "trend"): WorkshopListing {
-        val id = itemId(search)
+    fun browse(query: WorkshopQuery): WorkshopListing {
+        val id = itemId(query.text)
         if (id != null) {
             val details = details(id)
             return WorkshopListing(listOf(WorkshopItem(id, details.title, details.description.take(320), details.cover, details.subscriptions)), 1)
         }
         val url = "https://steamcommunity.com/workshop/browse/".toHttpUrl().newBuilder()
             .addQueryParameter("appid", "233450").addQueryParameter("requiredtags[]", "mod")
-            .addQueryParameter("browsesort", if (search.isBlank()) sort else "textsearch")
-            .addQueryParameter("searchtext", search).addQueryParameter("p", page.toString())
-            .addQueryParameter("l", language).build()
+            .addQueryParameter("browsesort", query.sort.value)
+            .addQueryParameter("searchtext", query.text).addQueryParameter("p", query.page.toString())
+            .addQueryParameter("l", query.language)
+            .apply { if (query.sort == WorkshopSort.Trending) addQueryParameter("days", query.period.days.toString()) }
+            .build()
         return connectWithRetry(Stage.DETAILS) { client ->
             WattWorkshop.execute(client, Request.Builder().url(url).build()).use { response ->
                 if (!response.isSuccessful) throw IOException("Workshop HTTP ${response.code}")

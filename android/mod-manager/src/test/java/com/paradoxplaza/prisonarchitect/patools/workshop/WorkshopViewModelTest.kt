@@ -83,11 +83,61 @@ class WorkshopViewModelTest {
         repository.listings.getValue("chair").complete(listing("8"))
         runCurrent()
         assertNull(model.uiState.value.failure)
-        assertEquals(WorkshopQuery("chair", 2, "mostrecent", "english"), model.uiState.value.query)
+        assertEquals(WorkshopQuery("chair", 2, WorkshopSort.Newest, "english"), model.uiState.value.query)
         assertEquals(2, repository.browseCalls)
     }
 
+    @Test fun filtersResetThePageAndSurviveSearchPaginationAndRestoration() = runTest(dispatcher) {
+        val repository = FakeWorkshopRepository()
+        val saved = SavedStateHandle(mapOf("query" to "chair", "page" to 3, "periodDays" to 30))
+        val model = WorkshopViewModel(saved, repository)
+        model.show("english")
+        runCurrent()
+        repository.listings.getValue("chair").complete(listing("8"))
+        runCurrent()
+
+        model.period(WorkshopPeriod.Year)
+        runCurrent()
+        assertEquals(1, model.uiState.value.query.page)
+        model.goTo(2)
+        runCurrent()
+        assertEquals(WorkshopPeriod.Year, repository.queries.last().period)
+        assertEquals(2, repository.queries.last().page)
+        model.sort(WorkshopSort.Updated)
+        runCurrent()
+        assertEquals(1, model.uiState.value.query.page)
+        model.search("garden")
+        runCurrent()
+        assertEquals(WorkshopSort.Updated, repository.queries.last().sort)
+        assertEquals("lastupdated", saved.get<String>("sort"))
+        assertEquals(365, saved.get<Int>("periodDays"))
+
+        val restored = WorkshopViewModel(saved, FakeWorkshopRepository())
+        restored.show("english")
+        runCurrent()
+        assertEquals(model.uiState.value.query, restored.uiState.value.query)
+
+        val previousCalls = repository.browseCalls
+        model.period(WorkshopPeriod.Week)
+        runCurrent()
+        assertEquals(WorkshopSort.Trending, repository.queries.last().sort)
+        assertEquals(WorkshopPeriod.Week, repository.queries.last().period)
+        assertEquals(1, repository.queries.last().page)
+        assertEquals(previousCalls + 1, repository.browseCalls)
+    }
+
+    @Test fun keywordSearchDefaultsToRelevanceAndClearingItReturnsToBrowsing() = runTest(dispatcher) {
+        val model = WorkshopViewModel(SavedStateHandle(), FakeWorkshopRepository())
+        model.search("chair")
+        runCurrent()
+        assertEquals(WorkshopSort.Relevance, model.uiState.value.query.sort)
+        model.search("")
+        runCurrent()
+        assertEquals(WorkshopSort.Trending, model.uiState.value.query.sort)
+    }
+
     private class FakeWorkshopRepository : WorkshopRepository {
+        val queries = mutableListOf<WorkshopQuery>()
         val listings = mutableMapOf<String, CompletableDeferred<WorkshopListing>>()
         val metadata = mutableMapOf<String, CompletableDeferred<WorkshopItemDetails>>()
         var browseCalls = 0
@@ -96,6 +146,7 @@ class WorkshopViewModelTest {
 
         override suspend fun browse(query: WorkshopQuery): WorkshopListing {
             browseCalls++
+            queries += query
             return listings.getOrPut(query.text) { CompletableDeferred() }.await()
         }
 

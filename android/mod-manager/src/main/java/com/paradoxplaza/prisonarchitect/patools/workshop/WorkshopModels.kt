@@ -30,6 +30,24 @@ internal data class WorkshopItemDetails(
 internal data class WorkshopQuery(
     val text: String = "",
     val page: Int = 1,
-    val sort: String = "trend",
+    val sort: WorkshopSort = WorkshopSort.Trending,
     val language: String = "",
+    val period: WorkshopPeriod = WorkshopPeriod.Week,
 )
+
+internal enum class WorkshopSort(val value: String) {
+    Trending("trend"), Newest("mostrecent"), MostSubscribed("totaluniquesubscribers"),
+    TopRated("toprated"), Updated("lastupdated"), Relevance("textsearch");
+
+    companion object {
+        fun fromValue(value: String?) = entries.firstOrNull { it.value == value } ?: Trending
+    }
+}
+
+internal enum class WorkshopPeriod(val days: Int) {
+    Day(1), Week(7), Month(30), ThreeMonths(90), SixMonths(180), Year(365), AllTime(0);
+
+    companion object {
+        fun fromDays(days: Int?) = entries.firstOrNull { it.days == days } ?: Week
+    }
+}

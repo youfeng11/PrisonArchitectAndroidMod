@@ -4,12 +4,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +26,7 @@ import com.paradoxplaza.prisonarchitect.patools.workshop.WorkshopItem
 import com.paradoxplaza.prisonarchitect.patools.workshop.WorkshopDetails
 import com.paradoxplaza.prisonarchitect.patools.workshop.WorkshopDetailsUiState
 import com.paradoxplaza.prisonarchitect.patools.workshop.WorkshopUiState
+import com.paradoxplaza.prisonarchitect.patools.workshop.LocalWorkshopTransition
 import kotlinx.serialization.Serializable
 
 @Serializable private data object Manager : NavKey
@@ -75,6 +78,8 @@ internal fun NativeModsScreen(
             message = stringResource(R.string.mods_delete_message, mod.name),
             confirmLabel = R.string.mods_delete,
             confirmEnabled = state.canEdit,
+            icon = R.drawable.ms_delete_24,
+            destructive = true,
             onConfirm = {
                 removing = null
                 actions.remove(mod)
@@ -83,27 +88,27 @@ internal fun NativeModsScreen(
         )
     }
     val back = { if (stack.size > 1) stack.removeAt(stack.lastIndex); Unit }
-    NavDisplay(backStack = stack, onBack = back,
-        transitionSpec = {
-            slideInHorizontally(tween(300)) { it } togetherWith slideOutHorizontally(tween(300)) { -it / 4 }
-        },
-        popTransitionSpec = { workshopBackTransition() },
-        predictivePopTransitionSpec = { workshopBackTransition() },
-        entryProvider = entryProvider {
-            // Only used while the saved legacy destination is being migrated above.
-            entry<Workshop> {}
-            entry<WorkshopDetail> { route ->
-                WorkshopDetails(route.item, canEdit = state.canEdit, showProgress = state.showProgress,
-                    onBack = back, download = actions.downloadWorkshop, state = workshopDetails, load = actions.showWorkshopDetails,
-                    installed = route.item.id in installed, downloading = state.downloading == route.item.id)
-            }
-            entry<Manager> {
-                NativeModsHome(state, actions, snackbar, reorder, { details = it }, { removing = it },
-                    workshop, installed, pager, { stack.add(WorkshopDetail(it)) })
-            }
-    })
+    SharedTransitionLayout {
+        CompositionLocalProvider(LocalWorkshopTransition provides this) {
+            NavDisplay(backStack = stack, onBack = back,
+                transitionSpec = { workshopTransition() },
+                popTransitionSpec = { workshopTransition() },
+                predictivePopTransitionSpec = { workshopTransition() },
+                entryProvider = entryProvider {
+                    // Only used while the saved legacy destination is being migrated above.
+                    entry<Workshop> {}
+                    entry<WorkshopDetail> { route ->
+                        WorkshopDetails(route.item, canEdit = state.canEdit, showProgress = state.showProgress,
+                            onBack = back, download = actions.downloadWorkshop, state = workshopDetails, load = actions.showWorkshopDetails,
+                            installed = route.item.id in installed, downloading = state.downloading == route.item.id)
+                    }
+                    entry<Manager> {
+                        NativeModsHome(state, actions, snackbar, reorder, { details = it }, { removing = it },
+                            workshop, installed, pager, { stack.add(WorkshopDetail(it)) })
+                    }
+                })
+        }
+    }
 }
 
-private fun workshopBackTransition() =
-    slideInHorizontally(tween(300)) { -it / 4 } togetherWith
-        slideOutHorizontally(tween(300)) { it }
+private fun workshopTransition() = fadeIn(tween(400)) togetherWith fadeOut(tween(400))

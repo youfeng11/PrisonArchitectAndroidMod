@@ -19,7 +19,8 @@ internal class WorkshopViewModel @Inject constructor(
     private val mutableState = MutableStateFlow(WorkshopUiState(WorkshopQuery(
         text = saved["query"] ?: "",
         page = saved["page"] ?: 1,
-        sort = saved["sort"] ?: "trend",
+        sort = WorkshopSort.fromValue(saved["sort"]),
+        period = WorkshopPeriod.fromDays(saved["periodDays"]),
     )))
     val uiState = mutableState.asStateFlow()
     private val mutableDetailsState = MutableStateFlow(WorkshopDetailsUiState())
@@ -29,8 +30,17 @@ internal class WorkshopViewModel @Inject constructor(
     private val query get() = uiState.value.query
 
     fun show(language: String) = load(query.copy(language = language))
-    fun search(text: String) = load(query.copy(text = text.trim(), page = 1))
-    fun sort(value: String) = load(query.copy(sort = value, page = 1))
+    fun search(text: String) {
+        val next = text.trim()
+        val sort = when {
+            next.isNotEmpty() && query.text.isEmpty() -> WorkshopSort.Relevance
+            next.isEmpty() && query.sort == WorkshopSort.Relevance -> WorkshopSort.Trending
+            else -> query.sort
+        }
+        load(query.copy(text = next, sort = sort, page = 1))
+    }
+    fun sort(value: WorkshopSort) = load(query.copy(sort = value, page = 1))
+    fun period(value: WorkshopPeriod) = load(query.copy(sort = WorkshopSort.Trending, period = value, page = 1))
     fun retry() = load(query, force = true)
 
     fun showDetails(id: String, retry: Boolean = false) {
@@ -67,7 +77,8 @@ internal class WorkshopViewModel @Inject constructor(
     private fun save(next: WorkshopQuery) {
         saved["query"] = next.text
         saved["page"] = next.page
-        saved["sort"] = next.sort
+        saved["sort"] = next.sort.value
+        saved["periodDays"] = next.period.days
         mutableState.value = uiState.value.copy(query = next, result = null, failure = null)
     }
 

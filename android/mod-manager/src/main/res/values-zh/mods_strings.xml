@@ -23,8 +23,16 @@
     <string name="ws_clear_search">清除搜索</string>
     <string name="ws_back">返回</string>
     <string name="ws_trending">热门</string>
-    <string name="ws_recent">最新</string>
+    <string name="ws_trending_period">热门 · %1$s</string>
+    <string name="ws_recent">最新发布</string>
     <string name="ws_subscribed">最多订阅</string>
+    <string name="ws_top_rated">评分最高</string>
+    <string name="ws_recently_updated">最近更新</string>
+    <string name="ws_relevance">相关程度</string>
+    <string name="ws_all_time">全部时间</string>
+    <plurals name="ws_past_days">
+        <item quantity="other">近 %1$d 天</item>
+    </plurals>
     <string name="ws_subscribers">%1$,d 人订阅</string>
     <string name="mods_workshop_browse">创意工坊</string>
     <string name="mods_workshop_search">搜索模组或编号</string>
@@ -45,8 +53,8 @@
     <string name="mods_title">模组管理</string>
     <string name="mods_import">导入模组</string>
     <string name="mods_enabled_count">%1$d/%2$d 已启用</string>
-    <string name="mods_empty">暂无已安装模组。可从创意工坊下载，或导入本地模组压缩包。</string>
-    <string name="mods_priority_hint">上方模组会覆盖下方模组。长按带手柄的卡片可拖动排序。</string>
+    <string name="mods_empty">可从创意工坊下载，或导入本地模组压缩包。</string>
+    <string name="mods_priority_hint">上方模组优先覆盖。长按卡片可拖动排序。</string>
     <string name="mods_replace_title">覆盖同名模组？</string>
     <string name="mods_replace_message">已安装 %1$s。覆盖后保留启用状态和加载优先级。</string>
     <string name="mods_replace">覆盖</string>
@@ -111,4 +119,17 @@
     <string name="mods_error_archive_format">不支持此压缩格式。请选择 ZIP、RAR、7z、TAR、TAR.GZ、TAR.BZ2 或 TAR.XZ。</string>
     <string name="mods_error_archive_entry">模组压缩包只能包含普通文件和目录。</string>
     <string name="mods_error_archive_unavailable">此设备无法加载解压库。请尝试将模组转为 ZIP 后导入。</string>
+    <string name="mods_more_actions">%1$s 的更多操作</string>
+    <string name="mods_priority_position">优先级 %1$d</string>
+    <string name="mods_empty_title">暂无模组</string>
+    <string name="mods_workshop_tab">创意工坊</string>
+    <string name="ws_page">第 %1$d 页，共 %2$d 页</string>
+    <string name="ws_empty_suggestion">试试其他名称或创意工坊编号。</string>
+    <string name="ws_dependencies">依赖内容</string>
+    <string name="ws_size_label">文件大小</string>
+    <string name="ws_created_label">发布时间</string>
+    <string name="ws_updated_label">更新时间</string>
+    <string name="ws_no_preview">暂无预览图</string>
+    <string name="mods_active">已启用</string>
+    <string name="mods_inactive">未启用</string>
 </resources>
