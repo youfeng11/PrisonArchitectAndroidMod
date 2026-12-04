@@ -6,8 +6,8 @@
     <string name="ws_requirements_unknown">未能核对工坊依赖，该模组可能还有其他依赖。</string>
     <string name="mods_installed">已安装</string>
     <string name="ws_installed">已安装</string>
-    <string name="ws_downloading">正在下载模组…</string>
-    <string name="ws_download_again">重新下载</string>
+    <string name="ws_preparing_install">正在准备安装模组…</string>
+    <string name="ws_reinstall">重新安装</string>
     <string name="ws_file_details">文件信息</string>
     <string name="ws_description">模组说明</string>
     <string name="ws_error_details">查看错误原因</string>
@@ -42,9 +42,9 @@
     <string name="mods_workshop_previous">上一页</string>
     <string name="mods_workshop_next">下一页</string>
     <string name="mods_workshop_details_error">无法从 Steam 查询模组信息。可以切换网络后重试，或从本地导入已下载的模组包。</string>
-    <string name="mods_workshop_file_error">已找到模组，但未能从 Steam 文件服务器完成下载。可以切换网络后重新下载，或从本地导入。</string>
-    <string name="mods_workshop_retry">重新下载</string>
-    <string name="mods_workshop_download">下载</string>
+    <string name="mods_workshop_file_error">模组安装未完成：未能从 Steam 文件服务器获取完整文件。可以切换网络后重试安装，或从本地导入。</string>
+    <string name="mods_workshop_retry_install">重试安装</string>
+    <string name="mods_workshop_install">安装</string>
     <string name="mods_workshop_unavailable">Steam 未提供此条目的《监狱建筑师》模组公开下载。</string>
     <string name="mods_open_repository">打开 GitHub 仓库</string>
     <string name="mods_browser_unavailable">没有可打开 GitHub 链接的应用。</string>
@@ -52,7 +52,7 @@
     <string name="mods_title">模组管理</string>
     <string name="mods_import">导入模组</string>
     <string name="mods_enabled_count">%1$d/%2$d 已启用</string>
-    <string name="mods_empty">可从创意工坊下载，或导入本地模组压缩包。</string>
+    <string name="mods_empty">可从创意工坊安装，或导入本地模组压缩包。</string>
     <string name="mods_priority_hint">上方模组优先覆盖。长按卡片可拖动排序。</string>
     <string name="mods_replace_title">覆盖同名模组？</string>
     <string name="mods_replace_message">已安装 %1$s。覆盖后保留启用状态和加载优先级。</string>

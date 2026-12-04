@@ -45,7 +45,7 @@ internal fun ModErrorDialog(message: String, details: String, onClose: () -> Uni
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(message)
-                    if (onRetry != null) OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.mods_workshop_retry)) }
+                    if (onRetry != null) OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.mods_workshop_retry_install)) }
                     if (details.isNotBlank()) TextButton(onClick = { expanded = !expanded }) { Text(stringResource(R.string.ws_error_details)) }
                     if (expanded && details.isNotBlank()) Text(
                         details,

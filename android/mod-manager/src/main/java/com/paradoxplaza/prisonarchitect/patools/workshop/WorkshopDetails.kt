@@ -48,9 +48,9 @@ internal fun WorkshopDetails(item: WorkshopItem, canEdit: Boolean, showProgress:
                 })
         }, bottomBar = {
             ManagerPrimaryActionBar(R.drawable.ms_download_24,
-                if (installed) R.string.ws_download_again else R.string.mods_workshop_download,
+                if (installed) R.string.ws_reinstall else R.string.mods_workshop_install,
                 enabled = canEdit, onClick = { download(item.id) }, progress = showProgress,
-                message = if (downloading) stringResource(R.string.ws_downloading) else null)
+                message = if (downloading) stringResource(R.string.ws_preparing_install) else null)
         }) { insets ->
         Column(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets).verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally) {

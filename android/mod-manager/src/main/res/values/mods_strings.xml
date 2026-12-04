@@ -6,8 +6,8 @@
     <string name="ws_requirements_unknown">Could not check the Workshop requirements. The mod may have additional dependencies.</string>
     <string name="mods_installed">Installed</string>
     <string name="ws_installed">Installed</string>
-    <string name="ws_downloading">Downloading mod…</string>
-    <string name="ws_download_again">Download again</string>
+    <string name="ws_preparing_install">Preparing mod installation…</string>
+    <string name="ws_reinstall">Reinstall</string>
     <string name="ws_file_details">File information</string>
     <string name="ws_description">Description</string>
     <string name="ws_error_details">Error details</string>
@@ -43,9 +43,9 @@
     <string name="mods_workshop_previous">Previous</string>
     <string name="mods_workshop_next">Next</string>
     <string name="mods_workshop_details_error">Could not retrieve the mod details from Steam. Try another network or import a downloaded mod from your device.</string>
-    <string name="mods_workshop_file_error">The mod was found, but the download from the Steam file server did not finish. Try another network or import a local copy.</string>
-    <string name="mods_workshop_retry">Retry download</string>
-    <string name="mods_workshop_download">Download</string>
+    <string name="mods_workshop_file_error">Mod installation could not finish because the complete file could not be retrieved from Steam. Try another network or import a local copy.</string>
+    <string name="mods_workshop_retry_install">Retry installation</string>
+    <string name="mods_workshop_install">Install</string>
     <string name="mods_workshop_unavailable">Steam has no public Prison Architect mod download for this item.</string>
     <string name="mods_open_repository">Open GitHub repository</string>
     <string name="mods_browser_unavailable">No app can open the GitHub link.</string>
@@ -53,7 +53,7 @@
     <string name="mods_title">Mod Manager</string>
     <string name="mods_import">Import mod</string>
     <string name="mods_enabled_count">%1$d/%2$d enabled</string>
-    <string name="mods_empty">Browse the Workshop or import a local mod archive to get started.</string>
+    <string name="mods_empty">Install mods from the Workshop or import a local mod archive.</string>
     <string name="mods_priority_hint">Higher mods take priority. Hold a card to reorder.</string>
     <string name="mods_replace_title">Replace installed mod?</string>
     <string name="mods_replace_message">%1$s is already installed. Its enabled state and load order will be kept.</string>
