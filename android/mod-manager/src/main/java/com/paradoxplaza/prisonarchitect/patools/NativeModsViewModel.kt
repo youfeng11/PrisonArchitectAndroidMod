@@ -28,7 +28,6 @@ internal class NativeModsViewModel @Inject constructor(
     private var hasResumed = false
     private val mutableState = MutableStateFlow(NativeModsUiState(
         needsRestart = sessions.hasPendingChanges,
-        homeRequest = System.nanoTime(),
     ))
     val uiState = mutableState.asStateFlow()
     private var state: NativeModsUiState
@@ -41,10 +40,6 @@ internal class NativeModsViewModel @Inject constructor(
     private var restartRequest: GameSession? = null
 
     init { reload(showConfirmation = false) }
-
-    fun openHome() {
-        state = state.copy(homeRequest = System.nanoTime())
-    }
 
     fun onResume() {
         if (pendingSession() != restartRequest) dismissRestart()

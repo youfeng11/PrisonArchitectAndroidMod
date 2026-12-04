@@ -67,7 +67,7 @@ internal fun NativeModsHome(state: NativeModsUiState, actions: NativeModsActions
             }
         },
     ) { insets ->
-        HorizontalPager(pager, beyondViewportPageCount = 1, userScrollEnabled = reorder.dragging == null,
+        HorizontalPager(pager, userScrollEnabled = reorder.dragging == null,
             modifier = Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)) { page ->
             when (page) {
                 0 -> Column(Modifier.fillMaxSize()) {

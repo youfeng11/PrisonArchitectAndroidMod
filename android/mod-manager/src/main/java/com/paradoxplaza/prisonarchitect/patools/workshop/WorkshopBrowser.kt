@@ -36,7 +36,7 @@ internal fun WorkshopBrowser(
 ) {
     val (query, page, sort) = state.query
     var input by rememberSaveable { mutableStateOf(query) }
-    var searchFocused by rememberSaveable { mutableStateOf(false) }
+    var searchFocused by remember { mutableStateOf(false) }
     val language = if (LocalConfiguration.current.locales[0].language == "zh") "schinese" else "english"
     LaunchedEffect(language, active) { if (active) onShow(language) }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -54,6 +54,7 @@ internal fun WorkshopBrowser(
                 modifier = Modifier.fillMaxWidth(),
                 inputField = {
                     SearchBarDefaults.InputField(
+                        enabled = active,
                         query = input, onQueryChange = { input = it }, onSearch = { search() },
                         expanded = searchFocused, onExpandedChange = { searchFocused = it },
                         modifier = Modifier.fillMaxWidth(),
