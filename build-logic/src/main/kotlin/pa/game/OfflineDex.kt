@@ -16,6 +16,7 @@ internal class OfflineDex(private val tools: Toolchain, private val profile: V49
     private val game = "com/paradoxplaza/prisonarchitect"
     private val helper = "L$game/patools/EmbeddedObb;"
     private val session = "L$game/patools/GameSessionTracker;"
+    private val window = "L$game/patools/GameWindow;"
     private fun methods(file: File, changes: Map<String, String>) {
         file.writeText(replaceSmaliMethods(file.readText(), changes))
     }
@@ -31,6 +32,27 @@ internal class OfflineDex(private val tools: Toolchain, private val profile: V49
         val mainActivity = smali.resolve("$game/core/MainActivity.smali")
         methods(mainActivity, mapOf("getApkExpansionPath()Ljava/lang/String;" to
             "    .locals 1\n    invoke-static {}, ${helper}->getPath()Ljava/lang/String;\n    move-result-object v0\n    return-object v0"))
+        // The original lifecycle calls mp.a(true) on resume and mp.a(false) on pause.
+        // Replace its cached legacy UI flags so both paths keep the same surface bounds.
+        methods(smali.resolve("mp.smali"), mapOf("a(Z)V" to """
+            .locals 1
+            invoke-virtual {p0}, Lmp;->g()Landroid/app/Activity;
+            move-result-object v0
+            invoke-static {v0, p1}, ${window}->setImmersive(Landroid/app/Activity;Z)V
+            return-void
+        """.trimIndent()))
+        // Regaining focus does not necessarily call onResume (for example after a dialog).
+        mainActivity.appendText("""
+
+            .method public onWindowFocusChanged(Z)V
+                .locals 0
+                invoke-super {p0, p1}, Lorg/libsdl/app/SDLActivity;->onWindowFocusChanged(Z)V
+                if-eqz p1, :done
+                invoke-static {p0, p1}, ${window}->setImmersive(Landroid/app/Activity;Z)V
+                :done
+                return-void
+            .end method
+        """.trimIndent() + "\n")
         // v49 inherits SDLActivity.onDestroy(), which shuts down the native game.
         mainActivity.appendText("""
 
