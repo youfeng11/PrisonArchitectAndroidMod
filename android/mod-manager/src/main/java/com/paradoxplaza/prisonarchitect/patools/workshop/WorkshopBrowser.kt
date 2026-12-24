@@ -3,6 +3,8 @@ package com.paradoxplaza.prisonarchitect.patools.workshop
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -12,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -22,6 +25,7 @@ import com.paradoxplaza.prisonarchitect.patools.ManagerStateMessage
 import com.paradoxplaza.prisonarchitect.patools.ManagerTag
 import com.paradoxplaza.prisonarchitect.patools.ModActionLabel
 import com.paradoxplaza.prisonarchitect.patools.R
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,39 +38,58 @@ internal fun WorkshopBrowser(
     actions: WorkshopActions,
 ) {
     val (query, page, sort) = state.query
-    var input by rememberSaveable { mutableStateOf(query) }
-    var searchFocused by remember { mutableStateOf(false) }
+    val input = rememberTextFieldState(initialText = query)
+    val searchState = rememberSearchBarState()
+    val scope = rememberCoroutineScope()
     var showErrorDetails by rememberSaveable(query, page) { mutableStateOf(false) }
     val language = if (LocalConfiguration.current.locales[0].language == "zh") "schinese" else "english"
     LaunchedEffect(language, active) { if (active) actions.show(language) }
     val keyboard = LocalSoftwareKeyboardController.current
-    val search: () -> Unit = {
-        actions.search(input)
-        searchFocused = false
+    val focusManager = LocalFocusManager.current
+    val dismissSearch: () -> Unit = {
+        focusManager.clearFocus(force = true)
         keyboard?.hide()
+        scope.launch { searchState.snapTo(0f) }
     }
+    val search: () -> Unit = {
+        dismissSearch()
+        actions.search(input.text.toString())
+    }
+    LaunchedEffect(active) { if (!active) dismissSearch() }
     // The keyboard resizes the page; system bars only inset controls and scrollable content.
     val bottomInsets = WindowInsets.safeDrawing.exclude(WindowInsets.ime).only(WindowInsetsSides.Bottom)
     val bottomPadding = bottomInsets.asPaddingValues().calculateBottomPadding()
     Box(Modifier.fillMaxSize().imePadding(),
         contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(horizontal = 16.dp)) {
-            DockedSearchBar(expanded = false, onExpandedChange = {},
+            // Results remain in the grid, so editing stays inline rather than in an
+            // expanded search dialog. The collapsed SearchBar API disables its IME.
+            val searchColors = SearchBarDefaults.colors()
+            Surface(shape = SearchBarDefaults.dockedShape, color = searchColors.containerColor,
+                tonalElevation = SearchBarDefaults.TonalElevation,
+                shadowElevation = SearchBarDefaults.ShadowElevation,
                 modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
-                inputField = {
-                    SearchBarDefaults.InputField(enabled = active, query = input, onQueryChange = { input = it },
-                        onSearch = { search() }, expanded = searchFocused, onExpandedChange = { searchFocused = it },
-                        placeholder = { Text(stringResource(R.string.mods_workshop_search)) },
-                        leadingIcon = {
-                            IconButton(onClick = search, enabled = active) {
-                                Icon(painterResource(R.drawable.ms_search_24), stringResource(R.string.mods_workshop_search_go))
-                            }
-                        }, trailingIcon = {
-                            if (input.isNotEmpty() || query.isNotEmpty()) IconButton(onClick = { input = ""; search() }, enabled = active) {
-                                Icon(painterResource(R.drawable.ms_close_24), stringResource(R.string.ws_clear_search))
-                            }
-                        })
-                }) {}
+            ) {
+                SearchBarDefaults.InputField(enabled = active, textFieldState = input, searchBarState = searchState,
+                    onSearch = { search() },
+                    // Restored navigation focus must not reopen a dismissed keyboard.
+                    // State-based fields still show it when the user taps the input.
+                    keyboardOptions = KeyboardOptions(showKeyboardOnFocus = false),
+                    shape = SearchBarDefaults.dockedShape, colors = searchColors.inputFieldColors,
+                    placeholder = { Text(stringResource(R.string.mods_workshop_search)) },
+                    leadingIcon = {
+                        IconButton(onClick = search, enabled = active) {
+                            Icon(painterResource(R.drawable.ms_search_24), stringResource(R.string.mods_workshop_search_go))
+                        }
+                    }, trailingIcon = {
+                        if (input.text.isNotEmpty() || query.isNotEmpty()) IconButton(onClick = {
+                            input.edit { replace(0, length, "") }
+                            search()
+                        }, enabled = active) {
+                            Icon(painterResource(R.drawable.ms_close_24), stringResource(R.string.ws_clear_search))
+                        }
+                    })
+            }
             WorkshopFilters(state.filters, active, actions.sort, actions.period)
             val grid = key(query, page, sort, state.query.period) { rememberLazyGridState() }
             if (showProgress) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
@@ -98,7 +121,10 @@ internal fun WorkshopBrowser(
                             bottom = paginationSpace + FloatingToolbarDefaults.ScreenOffset + 16.dp + bottomPadding),
                         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(current.items, key = { it.id }) { item ->
-                            WorkshopCard(item, item.id in installed, onClick = { onSelect(item) })
+                            WorkshopCard(item, item.id in installed, onClick = {
+                                dismissSearch()
+                                onSelect(item)
+                            })
                         }
                     }
                     WorkshopPagination(page, current.lastPage, actions.goToPage,
