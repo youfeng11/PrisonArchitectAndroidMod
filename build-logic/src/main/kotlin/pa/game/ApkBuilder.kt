@@ -50,13 +50,25 @@ internal class ApkBuilder(private val tools: Toolchain, private val profile: V49
         val composeManifest = tools.run(tools.android("aapt"), "dump", "xmltree", compose, "AndroidManifest.xml")
         val activity = composeManifest.split("E: activity (").firstOrNull { it.contains("$ORIGINAL_GAME_PACKAGE.patools.NativeModsActivity") }
             ?: error("Missing mod manager activity")
-        val resources = ActivityResources(resourceId(activity, "theme", "80"), resourceId(activity, "label", "80"), resourceId(activity, "icon", "80"))
         val originalManifest = tools.run(tools.android("aapt"), "dump", "xmltree", source, "AndroidManifest.xml")
         val application = originalManifest.substringAfter("E: application (").substringBefore("E:")
         val stockIcon = resourceId(application, "icon", "7f")
         val unsigned = staging.resolve("unsigned.apk")
         ZipFile(source).use { stock ->
             ZipFile(compose).use { manager ->
+                val iconNames = listOf("ic_mods_launcher", "ic_mods_launcher_badge", "ms_extension_24")
+                val managerResources = tools.run(tools.android("aapt"), "dump", "resources", compose)
+                val originalIconIds = iconNames.drop(1).associateWith { name ->
+                    val matches = Regex("spec resource (0x80[0-9a-f]{6}) \\S+:drawable/$name:")
+                        .findAll(managerResources).toList()
+                    require(matches.size == 1) { "Missing or ambiguous launcher drawable $name" }
+                    number(matches.single().groupValues[1])
+                }
+                val launcher = addLauncherIcons(ResourceTables.merge(bytes(stock, "resources.arsc"),
+                    bytes(manager, "resources.arsc")), stockIcon,
+                    iconNames.map { ResourceTables.resourcePath("res/drawable/$it.xml") })
+                val resources = ActivityResources(resourceId(activity, "theme", "80"),
+                    resourceId(activity, "label", "80"), launcher.resourceIds[0])
                 val certificate = signing.certificate()
                 require(bytes(manager, "assets/trusted-release.der").contentEquals(certificate)) {
                     "Pinned release certificate does not match the configured APK signing key. See game/README.md."
@@ -87,7 +99,7 @@ internal class ApkBuilder(private val tools: Toolchain, private val profile: V49
                             "AndroidManifest.xml" -> value = ManifestPatcher(value).patch(resources, projectVersion)
                             "classes.dex" -> value = OfflineDex(tools, profile, smaliClasspath).patch(value, staging)
                             "resources.arsc" -> {
-                                value = ResourceTables.merge(value, bytes(manager, name))
+                                value = launcher.table
                                 additions.remove(name)
                             }
                         }
@@ -115,7 +127,15 @@ internal class ApkBuilder(private val tools: Toolchain, private val profile: V49
                         val renamed = if (Regex("classes[0-9]*\\.dex").matches(name)) "classes${dexIndex++}.dex" else ResourceTables.resourcePath(name)
                         check(written.add(renamed)) { "APK entry collision $renamed" }
                         var value = bytes(manager, name)
-                        if (name == "res/drawable/ic_mods_launcher.xml") value = ResourceTables.replaceXmlReference(value, 0x0106000d, stockIcon)
+                        if (name == "res/drawable/ic_mods_launcher.xml") {
+                            value = ResourceTables.replaceXmlReference(value, 0x0106000d, stockIcon)
+                            value = ResourceTables.replaceXmlReference(value,
+                                originalIconIds.getValue("ic_mods_launcher_badge"), launcher.resourceIds[1])
+                        }
+                        if (name == "res/drawable/ic_mods_launcher_badge.xml") {
+                            value = ResourceTables.replaceXmlReference(value,
+                                originalIconIds.getValue("ms_extension_24"), launcher.resourceIds[2])
+                        }
                         emit(entry, renamed, value)
                     }
                     val guardPath = "lib/armeabi-v7a/libpaguard.so"
