@@ -11,12 +11,8 @@
     <string name="ws_file_details">File information</string>
     <string name="ws_description">Description</string>
     <string name="ws_error_details">Error details</string>
-    <string name="mods_import_local">Import from device</string>
     <string name="ws_image_page">Image %1$d of %2$d</string>
     <string name="ws_gallery_retry">Retry loading screenshots</string>
-    <string name="ws_file_size">Size · %1$s</string>
-    <string name="ws_created">Published · %1$s</string>
-    <string name="ws_updated">Updated · %1$s</string>
     <string name="ws_author">Author profile</string>
     <string name="ws_details_error">Could not load the full description.</string>
     <string name="ws_clear_search">Clear search</string>

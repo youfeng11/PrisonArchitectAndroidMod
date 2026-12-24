@@ -30,7 +30,6 @@ import com.paradoxplaza.prisonarchitect.patools.workshop.LocalWorkshopTransition
 import kotlinx.serialization.Serializable
 
 @Serializable private data object Manager : NavKey
-@Serializable private data object Workshop : NavKey
 @Serializable private data class WorkshopDetail(val item: WorkshopItem) : NavKey
 
 @Composable
@@ -46,12 +45,6 @@ internal fun NativeModsScreen(
     var details by rememberSaveable { mutableStateOf<String?>(null) }
     val stack = rememberNavBackStack(Manager)
     val pager = rememberPagerState(pageCount = { 2 })
-    // Restore a stack saved before Workshop became a tab in the shared home.
-    LaunchedEffect(Unit) {
-        if (Workshop in stack) {
-            stack.remove(Workshop)
-        }
-    }
     var handledInstall by rememberSaveable { mutableIntStateOf(state.installRevision) }
     LaunchedEffect(state.installRevision) {
         if (state.installRevision != handledInstall) {
@@ -95,8 +88,6 @@ internal fun NativeModsScreen(
                 popTransitionSpec = { workshopTransition() },
                 predictivePopTransitionSpec = { workshopTransition() },
                 entryProvider = entryProvider {
-                    // Only used while the saved legacy destination is being migrated above.
-                    entry<Workshop> {}
                     entry<WorkshopDetail> { route ->
                         WorkshopDetails(route.item, canEdit = state.canEdit, showProgress = state.showProgress,
                             onBack = back, download = actions.workshop.download, state = workshopDetails, load = actions.workshop.showDetails,
